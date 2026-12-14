@@ -111,6 +111,22 @@ a{color:#fff}
 @media(max-width:860px){.wrap{grid-template-columns:1fr}nav{flex-direction:row;overflow-x:auto;padding:8px;position:sticky;top:66px;z-index:40;background:var(--stage)}nav button{white-space:nowrap;width:auto}main{padding:16px}.grid2,.grid3,.cls,.sheet{grid-template-columns:1fr}.ava{width:100%}header h1{display:none}}
 #pickCard{margin-bottom:22px}
 .spin{display:inline-block;width:12px;height:12px;border:2px solid #e8ddd2;border-top-color:var(--win-red);border-radius:50%;animation:rot .8s linear infinite;vertical-align:-1px;margin-right:4px}@keyframes rot{to{transform:rotate(360deg)}}
+.fx-par{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:16px;margin:16px 0}
+.fx{background:linear-gradient(var(--paper),#fff 70%);color:var(--ink);border-radius:8px;box-shadow:0 10px 24px rgba(0,0,0,.45);padding:12px;border-top:6px solid var(--cc)}
+.fx.vazio{color:var(--mu);text-align:center;padding:40px 12px}
+.fx-top{display:flex;gap:12px}.fx-av{width:74px;height:90px;flex:none;border-radius:6px;background:var(--stage-3);display:flex;align-items:center;justify-content:center;font-size:38px;position:relative}
+.fx-av b{position:absolute;right:-6px;bottom:-6px;background:var(--cc);color:#fff;font:14px Anton,sans-serif;padding:2px 7px;border-radius:4px}
+.fx-id{flex:1;min-width:0}.fx-nm{font:22px Anton,sans-serif;text-transform:uppercase;color:var(--win-red);line-height:1.1}.fx-id small{color:var(--mu)}
+.fx-at{width:100%;margin-top:4px}.fx-at td{padding:2px 4px;border-bottom:1px solid #eee3d8;font-size:13px}.fx-at td:last-child{text-align:right;font-weight:700}
+.fx-sec{font:15px Anton,sans-serif;text-transform:uppercase;color:var(--win-red);margin:12px 0 6px}.fx-sec small{font:12px 'Courier Prime',monospace;color:var(--mu)}
+.fx-gear{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.fx-food{display:grid;grid-template-columns:repeat(3,44px) 1fr;gap:6px;margin-top:6px;align-items:center}
+.fx-sd{font-size:12px;line-height:1.5;padding-left:6px}
+.fx-it{aspect-ratio:1;border-radius:6px;background:#fff;border:2px solid var(--q,#d9cfc4);box-shadow:inset 0 0 0 2px #fff,inset 0 -14px 18px -10px color-mix(in srgb,var(--q,#ccc) 45%,transparent);display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:help;transition:transform .15s}
+.fx-it:hover{transform:scale(1.08);z-index:2}.fx-it img{width:88%;height:88%;object-fit:contain}.fx-it.vz{opacity:.45;cursor:default;border-style:dashed}.fx-ic{font-size:22px}
+.fx-grid{display:grid;gap:0;background:#d8e6c8;background-image:linear-gradient(#0001 1px,transparent 1px),linear-gradient(90deg,#0001 1px,transparent 1px);background-size:34px 34px;border-radius:6px;overflow:auto;max-width:100%;width:max-content}
+.fx-gi{padding:2px}.fx-gi .fx-it{aspect-ratio:auto;width:100%;height:100%}
+.fx-tt{position:fixed;z-index:99;display:none;width:240px;pointer-events:none;border-radius:6px;overflow:hidden;box-shadow:0 10px 24px rgba(0,0,0,.6);background:var(--paper);color:var(--ink);font-size:13px}
+.fx-tt .tt-h{color:#fff;font:15px Anton,sans-serif;text-transform:uppercase;padding:6px 10px}.fx-tt .tt-b{padding:6px 10px 8px;line-height:1.5}.fx-tt small{color:var(--mu)}
 </style>
 </head>
 <body>
@@ -140,6 +156,7 @@ a{color:#fff}
   <p class="lead" id="painelLead">Variação desde a foto anterior e desde 7 dias atrás.</p>
   <div class="kpis" id="kHoje"></div>
   <div class="sheet" id="sheet"></div>
+  <div id="fxPainel"></div>
 </section>
 
 <section class="mod" id="m-conte">
@@ -192,6 +209,7 @@ a{color:#fff}
   <h2>Você × referência</h2>
   <p class="lead">Comparação pelos atributos base (sem itens e comida), espaço a espaço do equipamento e pelo ritmo de cada um.</p>
   <div class="kpis" id="kRef"></div>
+  <div id="fxRef"></div>
   <div class="grid2">
     <div class="card"><h3>Proporção dos atributos base</h3><canvas id="cvRef" height="260"></canvas></div>
     <div class="card"><h3>Atributos</h3><div id="refAttr"></div></div>

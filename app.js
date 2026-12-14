@@ -171,6 +171,7 @@ function setRef(n) { $('refName').value = n; pick('ref'); }
 // ---------- PAINEL ----------
 function delta(who, f, ms) { const a = last(who), b = ago(who, ms); return a && b && f(a) != null && f(b) != null ? f(a) - f(b) : null; }
 function rPainel() {
+  fichasLado('fxPainel');
   const s = last('me');
   if (!s) { $('kHoje').innerHTML = ''; $('sheet').innerHTML = '<p class="sm">Escolha o seu personagem acima para começar.</p>'; return; }
   const prev = snaps('me').at(-2), d1 = (f) => prev ? f(s) - f(prev) : null, d7 = f => delta('me', f, 7 * DAY);
@@ -328,6 +329,7 @@ function rSug() {
 
 // ---------- REFERÊNCIA ----------
 function rRef() {
+  fichasLado('fxRef');
   const s = last('me'), R = last('ref');
   if (!s || !R) { $('kRef').innerHTML = ''; $('refAttr').innerHTML = $('refGear').innerHTML = 'Escolha o seu personagem e a referência no topo.'; const cv = $('cvRef'); cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); return; }
   const rl = rate('me', V.lv), Rl = rate('ref', V.lv);
@@ -447,6 +449,56 @@ function rConte() {
   $('cConf').innerHTML = linhas.length ? `<table><tr><th>Você contou</th><th>Status</th><th>Ficha</th></tr>${linhas.slice(0, 20).join('')}</table><p class="sm" style="color:var(--mu);margin-top:6px">A ficha atualiza quando a página ou o robô tiram uma nova foto.</p>` : 'Quando você contar mudanças, eu confiro aqui com o perfil do jogo.';
 }
 function pendentesTexto() { let n = 0; (S.diario || []).slice(-20).forEach(d => d.eventos.filter(e => e.quem === 'me').forEach(e => { const c = conferir(d, e); if (c && !c[0] && Date.now() - Date.parse(d.t) > 2 * 3600e3) n++; })); return n; }
+
+
+// ---------- FICHA NO ESTILO DO JOGO (as duas pessoas lado a lado) ----------
+const ART = location.hostname.endsWith('badgamegangster.com') ? 'https://jogar.badgamegangster.com/v/ad9db6b2a0a/art/' : RELAY ? RELAY + '/arte/' : '';
+const ORDEM = ['VEHICLE', 'HOUSE', 'PET', 'LUXURY', 'BODYGUARD', 'ACCESSORY', 'TATTOO', 'LUCKY_CHARM'];
+const ICO_SLOT = { VEHICLE: '🚗', HOUSE: '🏠', PET: '🐯', LUXURY: '💎', BODYGUARD: '🕴️', ACCESSORY: '🧰', TATTOO: '🖋️', LUCKY_CHARM: '🍀', FOOD: '🍝', WEAPON: '🔫', SKILL: '🎓', AMMUNITION: '🧨', SURPRISE: '💥' };
+const TIP = {}; let tipN = 0;
+function slotImg(i) {
+  const q = QUAL[i.quality] || QUAL.COMMON, pic = (i.pictures || []).at(-1), id = 't' + (++tipN); TIP[id] = i;
+  const ic = ICO_SLOT[i.gearSlot] || ICO_SLOT[i.subtype] || ICO_SLOT[i.type] || '📦';
+  return `<div class="fx-it" data-tip="${id}" style="--q:var(${q[1]})">${pic && ART ? `<img src="${ART}items/${esc(pic)}" alt="${esc(i.name)}" loading="lazy" data-ic="${ic}">` : `<span class="fx-ic">${ic}</span>`}</div>`;
+}
+function tipHTML(i) {
+  const q = QUAL[i.quality] || QUAL.COMMON;
+  const tipo = i.gearSlot ? SLOT[i.gearSlot] : SUB[i.subtype] || i.type;
+  const linhas = [];
+  ATK.forEach((k, n) => { if (i.bonus?.[k]) linhas.push(`${AL[n]} <b>+${fmt(i.bonus[k])}</b>`); if (i.percent?.[k]) linhas.push(`${AL[n]} <b>${i.percent[k] > 0 ? '+' : ''}${i.percent[k]}%</b>`); });
+  (i.effects || []).forEach(e => linhas.push(effTxt(e)));
+  return `<div class="tt-h" style="background:var(${q[1]})">${esc(i.name)}</div><div class="tt-b"><small>${esc(tipo || '')} · ${q[0]}${i.level ? ' · nível ' + i.level : ''}${i.amount > 1 ? ' · ×' + i.amount : ''}</small>${linhas.map(l => `<div>${l}</div>`).join('') || '<div>sem bônus de atributo</div>'}</div>`;
+}
+function fichaJogo(who) {
+  const p = prof(who), s = last(who); if (!p || !s) return `<div class="fx vazio">${who === 'ref' ? 'Escolha a referência no topo.' : 'Escolha o seu personagem no topo.'}</div>`;
+  const c = CLS[p.class] || {}, gear = gearOf(p), food = foodOf(p), g = p.grid || { columns: 0, rows: 0, items: [] };
+  const porSlot = Object.fromEntries(gear.map(i => [i.gearSlot, i]));
+  const cel = 34;
+  return `<div class="fx" style="--cc:${c.cor || 'var(--win-red)'}">
+   <div class="fx-top"><div class="fx-av">${c.ico || '🕴️'}<b>${p.level}</b></div>
+    <div class="fx-id"><div class="fx-nm">${esc(p.name)}</div><small>${esc(p.family?.name || p.family || 'sem família')} · ${c.n || ''} · rank ${fmt(p.rank)} · honra ${fmt(p.honor)}</small>
+     <table class="fx-at">${AL.map((l, n) => `<tr><td>${l}</td><td>${fmt(s.a[n])}</td></tr>`).join('')}</table></div></div>
+   <div class="fx-sec">Equipamento</div>
+   <div class="fx-gear">${ORDEM.map(k => porSlot[k] ? slotImg(porSlot[k]) : `<div class="fx-it vz" title="${SLOT[k]} vazio"><span class="fx-ic">${ICO_SLOT[k]}</span></div>`).join('')}</div>
+   <div class="fx-food">${[0, 1, 2].map(n => food[n] ? slotImg(food[n]) : '<div class="fx-it vz" title="comida vazia"><span class="fx-ic">🍽️</span></div>').join('')}
+    <div class="fx-sd">Vida <b>${fmt(s.hp)}</b><br>Dano <b>${fmt(s.dmg)}</b><br>Crít. <b>${fmt(s.crit, 1)}%</b> · Res. <b>${fmt(s.res, 1)}%</b></div></div>
+   <div class="fx-sec">Equipamentos de combate <small>${g.columns}×${g.rows}</small></div>
+   <div class="fx-grid" style="grid-template-columns:repeat(${g.columns},${cel}px);grid-template-rows:repeat(${g.rows},${cel}px)">
+    ${(g.items || []).map(i => `<div class="fx-gi" style="grid-column:${i.x + 1}/span ${i.w};grid-row:${i.y + 1}/span ${i.h}">${slotImg(i)}</div>`).join('')}</div>
+  </div>`;
+}
+function fichasLado(alvo) {
+  const el = $(alvo); if (!el) return;
+  el.innerHTML = `<div class="fx-par">${fichaJogo('me')}${fichaJogo('ref')}</div>`;
+  el.querySelectorAll('img[data-ic]').forEach(im => im.addEventListener('error', () => { im.outerHTML = `<span class="fx-ic">${im.dataset.ic}</span>`; }, { once: true }));
+}
+// balão ao passar o mouse (ou tocar)
+(() => {
+  const tt = document.createElement('div'); tt.className = 'fx-tt'; document.body.appendChild(tt);
+  const show = (el, x, y) => { const i = TIP[el.dataset.tip]; if (!i) return; tt.innerHTML = tipHTML(i); tt.style.display = 'block'; const w = tt.offsetWidth, h = tt.offsetHeight; tt.style.left = Math.min(x + 14, innerWidth - w - 8) + 'px'; tt.style.top = (y + 14 + h > innerHeight ? y - h - 10 : y + 14) + 'px'; };
+  document.addEventListener('mousemove', e => { const el = e.target.closest?.('[data-tip]'); el ? show(el, e.clientX, e.clientY) : tt.style.display = 'none'; });
+  document.addEventListener('touchstart', e => { const el = e.target.closest?.('[data-tip]'); if (el) { const t = e.touches[0]; show(el, t.clientX, t.clientY); } else tt.style.display = 'none'; }, { passive: true });
+})();
 
 // ---------- cliques sem script inline (compatível com a CSP do site) ----------
 document.addEventListener('click', e => {
