@@ -37,7 +37,8 @@ const qTag = q => { const x = QUAL[q] || [q, '--t-cash']; return `<span class="p
 
 // ---------- estado ----------
 let S = JSON.parse(localStorage.getItem('bggAcomp') || '{}');
-S.snaps = S.snaps || {}; S.prof = S.prof || {}; S.reg = S.reg || []; S.me = S.me || {}; S.ref = S.ref || {};
+const traduz = p => { if (p && window.PT) [...(p.grid?.items || []), ...(p.equipped || [])].forEach(i => { const n = PT[i.nameKey]; if (n && !i.nomeEN) { i.nomeEN = i.name; i.name = n; } }); return p; };
+S.snaps = S.snaps || {}; S.prof = S.prof || {}; S.reg = S.reg || []; S.me = S.me || {}; S.ref = S.ref || {}; Object.values(S.prof).forEach(traduz);
 const save = () => localStorage.setItem('bggAcomp', JSON.stringify(S));
 
 // ---------- fontes de dados (automáticas, em ordem) ----------
@@ -60,6 +61,7 @@ async function load(name) {
   try { out.p = await api('/api/player?name=' + encodeURIComponent(name)); out.src.push('API do jogo'); }
   catch (e) { if (e.status === 404) { const l = await api('/api/players?q=' + encodeURIComponent(name)).catch(() => null); const c = l?.players?.[0]; if (c) { out.p = await api('/api/player?name=' + encodeURIComponent(c.name)); out.src.push('API do jogo'); } } }
   try { const d = await getJSON(RAW + encodeURIComponent(key(out.p?.name || name)) + '.json?t=' + Date.now()); out.hist = d.historico || []; if (!out.p) { out.p = d.perfil; out.src.push('robô (' + new Date(d.atualizado).toLocaleString('pt-BR') + ')'); } else out.src.push('histórico do robô'); } catch { }
+  traduz(out.p);
   return out;
 }
 
@@ -187,8 +189,10 @@ function rPainel() {
    ${gearHTML(p)}</div>`;
 }
 function effTxt(e) {
+  const tpl = window.PT?.['MafiaAvatarScreen_itemEffect_' + e.id], n = v => fmt(Math.abs(v) * 100);
+  if (tpl && (e.b != null || !tpl.includes('{1}')) && !tpl.includes('{2}')) return tpl.replace(/\{0\}/g, n(e.a)).replace(/\{1\}/g, n(e.b ?? 0)).replace(/\u200b/g, '');
   const a = e.a, b = e.b; switch (e.id) {
-    case 36: return `${pc(a)} dano vs ${CLS[b]?.n || 'classe ' + b}`; case 14: return `${fmt(a * 100)}% de chance de tirar ${fmt((b ?? a) * 100)}% da vida antes da luta`;
+    case 36: { const t = window.PT?.[`MafiaAvatarScreen_text_bonusDamage${a >= 0 ? 'Positive' : 'Negative'}_class${({ 1: 1, 2: 3, 3: 2 })[b]}`]; return t ? t.replace('{0}', fmt(Math.abs(a) * 100)) : `${pc(a)} dano vs ${CLS[b]?.n || 'classe ' + b}`; } case 14: return `${fmt(a * 100)}% de chance de tirar ${fmt((b ?? a) * 100)}% da vida antes da luta`;
     case 1: return `${pc(a)} dano de golpe crítico`; case 3: return `reduz em ${fmt(a * 100)}% a chance de o rival acertar`; case 7: return `${pc(a)} precisão`;
     case 9: return `reduz em ${fmt(a * 100)}% o dano de explosões`; case 30: return `dano ${pc(a)} · precisão ${pc(b)}`; case 31: return `dano ${pc(a)} · crítico ${pc(b)}`; case 32: return `dano ${pc(a)}`;
     case 8: return `reduz em ${fmt(a * 100)}% o dano recebido`;
@@ -197,6 +201,7 @@ function effTxt(e) {
     case 39: return `${fmt(a * 100)}% de chance de reduzir em ${fmt(b * 100)}% a cura do rival`; case 10: return `${fmt(a * 100)}% de chance de atordoar o rival por 1 turno`; case 16: return `${fmt(a * 100)}% de chance de reduzir em ${fmt(b * 100)}% a chance de acerto do rival`;
     case 11: return `cura ${fmt(a * 100)}% da vida ao levar o primeiro golpe crítico da luta`; case 17: return `cura ${fmt(b * 100)}% da vida quando ela cai abaixo de ${fmt(a * 100)}%`; case 18: return `${fmt(a * 100)}% de chance de curar ${fmt(b * 100)}% da vida após levar um golpe (1 vez por luta)`;
     case 33: return `cura ${fmt(b * 100)}% da vida quando ela cai abaixo de ${fmt(a * 100)}%`; case 34: return `cura ${fmt(b * 100)}% da vida quando ela cai abaixo de ${fmt(a * 100)}%`; case 6: return `${pc(a)} dano causado`;
+    case 38: return `${fmt(a * 100)}% de chance de interceptação da polícia`;
     default: return `efeito ${e.id}: ${pc(a)}`;
   }
 }
@@ -473,7 +478,7 @@ function slotImg(i, who) {
   const nv = who && S.novos?.[key(S[who].name)]?.[i.name] > Date.now() - 2 * DAY ? ' novo' : '';
   const ic = ICO_SLOT[i.gearSlot] || ICO_SLOT[i.subtype] || ICO_SLOT[i.type] || '📦';
   const sel = i.damageMin != null ? `<span class="fx-dm">${fmt(i.damageMin)}–${fmt(i.damageMax)}</span>` : i.amount > 1 ? `<span class="fx-dm">×${fmt(i.amount)}</span>` : '';
-  return `<div class="fx-it${nv}" data-tip="${id}" data-slot="${i.gearSlot || ''}" style="--q:var(${q[1]})">${sel}${pic && ART ? `<img src="${ART}items/${esc(pic)}" alt="${esc(i.name)}" loading="lazy" data-ic="${ic}" data-alt="${esc(pics.slice(1).join('|'))}">` : `<span class="fx-ic">${ic}</span>`}</div>`;
+  return `<div class="fx-it${nv}" data-tip="${id}" data-slot="${i.gearSlot || ''}"${['EPIC', 'LEGENDARY', 'UNIQUE'].includes(i.quality) ? ` data-q="${i.quality}"` : ''} style="--q:var(${q[1]})">${sel}${pic && ART ? `<img src="${ART}items/${esc(pic)}" alt="${esc(i.name)}" loading="lazy" data-ic="${ic}" data-alt="${esc(pics.slice(1).join('|'))}">` : `<span class="fx-ic">${ic}</span>`}</div>`;
 }
 function tipHTML(i) {
   const q = QUAL[i.quality] || QUAL.COMMON;
