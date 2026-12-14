@@ -453,6 +453,8 @@ function pendentesTexto() { let n = 0; (S.diario || []).slice(-20).forEach(d => 
 
 // ---------- FICHA NO ESTILO DO JOGO (as duas pessoas lado a lado) ----------
 const ART = location.hostname.endsWith('badgamegangster.com') ? 'https://jogar.badgamegangster.com/v/ad9db6b2a0a/art/' : RELAY ? RELAY + '/arte/' : '';
+const CLS_IMG = { 1: 'ui/lib1/s/557.svg', 2: 'ui/lib1/s/553.svg', 3: 'ui/lib1/s/555.svg' };
+const artImg = (path, alt, cls, ic) => ART ? `<img src="${ART}${path}" alt="${esc(alt)}" class="${cls}" data-ic="${ic}">` : `<span class="fx-ic">${ic}</span>`;
 const ORDEM = ['VEHICLE', 'HOUSE', 'PET', 'LUXURY', 'BODYGUARD', 'ACCESSORY', 'TATTOO', 'LUCKY_CHARM'];
 const ICO_SLOT = { VEHICLE: '🚗', HOUSE: '🏠', PET: '🐯', LUXURY: '💎', BODYGUARD: '🕴️', ACCESSORY: '🧰', TATTOO: '🖋️', LUCKY_CHARM: '🍀', FOOD: '🍝', WEAPON: '🔫', SKILL: '🎓', AMMUNITION: '🧨', SURPRISE: '💥' };
 const TIP = {}; let tipN = 0;
@@ -475,8 +477,8 @@ function fichaJogo(who) {
   const porSlot = Object.fromEntries(gear.map(i => [i.gearSlot, i]));
   const cel = 34;
   return `<div class="fx" style="--cc:${c.cor || 'var(--win-red)'}">
-   <div class="fx-top"><div class="fx-av">${c.ico || '🕴️'}<b>${p.level}</b></div>
-    <div class="fx-id"><div class="fx-nm">${esc(p.name)}</div><small>${esc(p.family?.name || p.family || 'sem família')} · ${c.n || ''} · rank ${fmt(p.rank)} · honra ${fmt(p.honor)}</small>
+   <div class="fx-top"><div class="fx-av"${ART ? ` style="background-image:url(${ART}bg/0_49.webp)"` : ''}>${artImg(CLS_IMG[p.class] || CLS_IMG[1], c.n || '', 'fx-cl', c.ico || '🕴️')}<b>${p.level}</b></div>
+    <div class="fx-id"><div class="fx-nm">${esc(p.name)} ${artImg(CLS_IMG[p.class] || CLS_IMG[1], c.n || '', 'fx-cls', '')}</div><small>${esc(p.family?.name || p.family || 'sem família')} · ${c.n || ''} · rank ${fmt(p.rank)} · honra ${fmt(p.honor)}</small>
      <table class="fx-at">${AL.map((l, n) => `<tr><td>${l}</td><td>${fmt(s.a[n])}</td></tr>`).join('')}</table></div></div>
    <div class="fx-sec">Equipamento</div>
    <div class="fx-gear">${ORDEM.map(k => porSlot[k] ? slotImg(porSlot[k]) : `<div class="fx-it vz" title="${SLOT[k]} vazio"><span class="fx-ic">${ICO_SLOT[k]}</span></div>`).join('')}</div>

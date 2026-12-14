@@ -22,7 +22,7 @@ export default {
     }
 
     // imagens dos itens e avatares (só pastas de arte do jogo; o jogo bloqueia uso fora do domínio dele)
-    if (req.method === 'GET' && /^\/arte\/(items|ava)\/[\w\/.-]+\.(webp|png|svg)$/.test(url.pathname)) {
+    if (req.method === 'GET' && /^\/arte\/(items|ava|ui|bg)\/[\w\/.-]+\.(webp|png|svg)$/.test(url.pathname)) {
       const r = await fetch('https://jogar.badgamegangster.com/v/ad9db6b2a0a/art/' + url.pathname.slice(6), { headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'image/*' }, cf: { cacheTtl: 86400, cacheEverything: true } });
       if (!r.ok || !/^image\//.test(r.headers.get('content-type') || '')) return new Response(null, { status: 404 });
       return new Response(r.body, { headers: { 'Content-Type': r.headers.get('content-type'), 'Cache-Control': 'public, max-age=86400', 'Cross-Origin-Resource-Policy': 'cross-origin' } });
