@@ -19,7 +19,9 @@ jobs:
         run: |
           git fetch origin dados:dados 2>/dev/null && git worktree add saida dados || (git worktree add --orphan -b dados saida && echo ok)
       - name: Coleta
-        run: node robo/coletar.js saida
+        run: |
+          node robo/coletar.js saida
+          node robo/catalogo.js saida/itens.json || echo "catalogo da wiki indisponivel, mantendo o anterior"
       - name: Grava
         working-directory: saida
         run: |

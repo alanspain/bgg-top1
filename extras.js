@@ -4,6 +4,7 @@
 // imagem para compartilhar, lembrete, primeira visita e modo compacto.
 // Carrega depois do app.js e usa as funções dele.
 // ===================================================================
+S.ref = {}; // comparação entre pessoas removida: só evolução consigo mesmo
 S.miss = S.miss || {}; S.metas = S.metas || []; S.auto = S.auto || {}; S.marcos = S.marcos || {}; S.novos = S.novos || {};
 const hid = t => { let h = 0; for (const c of String(t).replace(/<[^>]+>/g, '').replace(/[\d.,%+−-]+/g, '#')) h = (h * 31 + c.charCodeAt(0)) | 0; return 'm' + (h >>> 0).toString(36); };
 const plain = t => String(t).replace(/<[^>]+>/g, '');
@@ -11,29 +12,33 @@ const hoje = (t = Date.now()) => new Date(t).toLocaleDateString('sv-SE', { timeZ
 
 // ---------- 4 áreas ----------
 const AREAS = [
-  ['eu', 'Eu', [['inicio', 'Próximo passo'], ['sug', 'Missões'], ['conte', 'Conte o que mudou'], ['painel', 'Ficha e variação']]],
-  ['evol', 'Evolução', [['metas', 'Metas'], ['linha', 'Linha do tempo'], ['evo', 'Gráfico'], ['est', 'Estimativas'], ['marcos', 'Marcos']]],
-  ['cmp', 'Comparar', [['ref', 'Você × referência'], ['sim', 'Simulador “e se”'], ['duelos', 'Duelos'], ['rank', 'Ranking da ferramenta']]],
-  ['aj', 'Ajustes', [['ajustes', 'Personagens e dados'], ['reg', 'Recursos']]],
+  ['ini', 'Início', [['inicio', 'Próximo passo']]],
+  ['hist', 'Histórico', [['linha', 'Linha do tempo'], ['evo', 'Gráfico'], ['conte', 'Diário'], ['duelos', 'Duelos']]],
+  ['cmp', 'Eu × eu', [['periodo', 'Antes × agora'], ['est', 'Projeções']]],
+  ['mt', 'Metas', [['metas', 'Metas'], ['sim', 'Simulador de pontos'], ['marcos', 'Marcos']]],
+  ['it', 'Itens', [['itens', 'Verificador'], ['meus', 'Meus itens']]],
+  ['aj', 'Ajustes', [['ajustes', 'Personagem e dados'], ['reg', 'Recursos']]],
 ];
 const areaOf = m => AREAS.find(a => a[0] === m || a[2].some(s => s[0] === m));
 S.areaTab = S.areaTab || {};
-$('nav').innerHTML = AREAS.map(a => `<button data-m="${a[0]}"><span class="n">${({eu:'🕴️',evol:'📈',cmp:'⚔️',aj:'⚙️'})[a[0]]}</span>${a[1]}</button>`).join('');
+$('nav').innerHTML = AREAS.map(a => `<button data-m="${a[0]}"><span class="n">${({ini:'🏠',hist:'📜',cmp:'📈',mt:'🎯',it:'🎁',aj:'⚙️'})[a[0]]}</span>${a[1]}</button>`).join('');
 const subnav = document.createElement('div'); subnav.id = 'subnav'; document.querySelector('main').prepend(subnav);
 subnav.addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(b.dataset.m); });
 const go0 = go;
 window.go = function (m) {
   const a = areaOf(m) || AREAS[0]; if (m === a[0]) m = S.areaTab[a[0]] || a[2][0][0];
   S.areaTab[a[0]] = m;
+  subnav.style.display = a[2].length > 1 ? '' : 'none';
   subnav.innerHTML = a[2].map(s => `<button data-m="${s[0]}" class="${s[0] === m ? 'on' : ''}">${s[1]}</button>`).join('');
   go0(m);
+  const cr = document.querySelector(`#m-${m} .crumb`); if (cr) cr.textContent = a[1];
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.m === a[0]));
   if (innerWidth < 860) scrollTo({ top: 0, behavior: 'smooth' });
 };
 const render0 = render;
 window.render = function (m = S.tab || 'inicio') {
   render0(m);
-  ({ inicio: rInicio, metas: rMetas, linha: rLinha, marcos: rMarcos, sim: rSim, rank: rRank, ajustes: rAjustes })[m]?.();
+  ({ inicio: rInicio, metas: rMetas, linha: rLinha, marcos: rMarcos, sim: rSim, ajustes: rAjustes, periodo: rPeriodo, itens: window.rItens, meus: window.rMeus })[m]?.();
   pickBar(); checkMarcos();
 };
 
@@ -41,8 +46,8 @@ window.render = function (m = S.tab || 'inicio') {
 function pickBar() {
   const pc = $('pickCard'); let mini = $('pickMini');
   if (!mini) { mini = document.createElement('div'); mini.id = 'pickMini'; pc.prepend(mini); }
-  const ok = S.me.name && S.ref.name && !S.pickOpen; pc.classList.toggle('mini', !!ok);
-  mini.innerHTML = ok ? `<span>🕴️ <b>${esc(S.me.name)}</b> <span class="sm">nív. ${last('me')?.lv ?? '—'}</span></span><span class="vs">×</span><span>🎯 <b>${esc(S.ref.name)}</b> <span class="sm">nív. ${last('ref')?.lv ?? '—'}</span></span><button class="btn gh sm2" data-onclick="trocar()">Trocar</button>` : '';
+  const ok = S.me.name && !S.pickOpen; pc.classList.toggle('mini', !!ok);
+  mini.innerHTML = ok ? `<span>🕴️ <b>${esc(S.me.name)}</b> <span class="sm">nív. ${last('me')?.lv ?? '—'}</span></span><span class="sm">${CLS[last('me')?.cls]?.n || ''} · rank ${fmt(last('me')?.rank)}</span><button class="btn gh sm2" data-onclick="trocar()">Trocar</button>` : '';
 }
 function trocar() { S.pickOpen = true; pickBar(); $('meName').focus(); }
 const pick0 = pick; window.pick = async who => { S.pickOpen = false; await pick0(who); pickBar(); };
@@ -78,8 +83,10 @@ function rInicio() {
   if (!window.SUGS) rSug();
   const fila = (window.SUGS || []).filter(ativa), o = fila[0];
   $('iniPasso').innerHTML = o ? `<div class="passo" id="ms-${hid(o.txt)}"><span class="e">${o.ico}</span><div><small class="sm">SEU PRÓXIMO PASSO · ${fila.length > 1 ? `mais ${fila.length - 1} na fila` : 'último da fila'}</small><p>${o.txt}</p>
-    <div class="row"><button class="btn" data-onclick="missao('${hid(o.txt)}','feito')">✔ Feito</button><button class="btn gh" data-onclick="missao('${hid(o.txt)}','ignorado')">Pular</button><button class="btn gh" data-onclick="go('sug')">Ver todas</button></div></div></div>`
+    <div class="row"><button class="btn" data-onclick="missao('${hid(o.txt)}','feito')">✔ Feito</button><button class="btn gh" data-onclick="missao('${hid(o.txt)}','ignorado')">Pular</button></div></div></div>`
     : `<div class="passo"><span class="e">🏁</span><div><h3>Tudo em dia</h3><p>Você cumpriu as missões de agora. Conte o que mudou ou volte depois da próxima foto da ficha.</p></div></div>`;
+  const resto = fila.slice(1, 6);
+  $('iniFila').innerHTML = resto.length ? `<details class="card fila" open><summary><h3 style="display:inline">Depois disso (${fila.length - 1})</h3></summary>${resto.map((x, i) => missaoHTML(x, i)).join('')}${fila.length > 6 ? `<p class="sm">+${fila.length - 6} dicas menores</p>` : ''}</details>` : '';
   const metas = S.metas.slice(0, 2).map(metaHTML).join('') || `<p class="sm">Nenhuma meta. <a href="#" data-onclick="go('metas')">Criar uma meta</a></p>`;
   const lin = (S.auto[key(S.me.name)] || []).slice(-4).reverse().map(e => `<div class="tl-mini"><span>${e.ico}</span>${esc(e.txt)}<small>${quando(e.t)}</small></div>`).join('') || '<p class="sm">As mudanças da sua ficha aparecem aqui sozinhas.</p>';
   const R = last('ref'), d7 = ago('me', 7 * DAY);
@@ -89,7 +96,7 @@ function rInicio() {
    <div class="card"><h3>Esta semana</h3>
     <div class="mini-k"><b>${d7 ? sgn(s.lv - d7.lv) : '—'}</b><span>níveis</span></div><div class="mini-k"><b>${d7 ? sgn(sum(s.b) - sum(d7.b)) : '—'}</b><span>pontos base</span></div>
     <div class="mini-k"><b>${sequencia()}</b><span>dias seguidos usando</span></div>
-    ${R ? `<div class="mini-k"><b>${fmt(Math.max(0, R.lv - s.lv))}</b><span>níveis até ${esc(S.ref.name)}</span></div>` : ''}
+    
     <div class="row"><button class="btn gh sm2" data-onclick="compartilhar()">📸 Compartilhar ficha</button></div></div></div>`;
   fichasLado('fxInicio');
 }
@@ -99,6 +106,8 @@ function sequencia() {
   let n = 0, t = Date.now(); while (dias.has(hoje(t))) { n++; t -= DAY; } return n;
 }
 S.visitas = [...new Set([...(S.visitas || []), hoje()])].slice(-60);
+
+window.fichasLado = function (alvo) { const el = $(alvo); if (!el) return; el.innerHTML = `<div class="fx-solo">${fichaJogo('me')}</div>`; el.querySelectorAll('img[data-ic]').forEach(im => im.addEventListener('error', () => { im.outerHTML = `<span class="fx-ic">${im.dataset.ic}</span>`; }, { once: true })); };
 
 // ---------- METAS ----------
 const META_TIPOS = [['lv', 'Nível'], ['b0', 'Força base'], ['b1', 'Físico base'], ['b2', 'Sorte base'], ['b3', 'Tenacidade base'], ['base', 'Atributos base (soma)'], ['hp', 'Vida'], ['dmg', 'Dano'], ['honor', 'Honra'], ['wr', 'Vitórias em duelos (%)']];
@@ -154,7 +163,7 @@ window.merge = function (name, hist, p) {
 };
 let linhaQuem = 'me';
 function rLinha() {
-  $('linQuem').innerHTML = ['me', 'ref'].map(w => `<button class="chip ${w === linhaQuem ? 'on' : ''}" data-onclick="linhaDe('${w}')">${esc(S[w].name || (w === 'me' ? 'Você' : 'Referência'))}</button>`).join('');
+  $('linQuem').innerHTML = ['me'].map(w => `<button class="chip ${w === linhaQuem ? 'on' : ''}" data-onclick="linhaDe('${w}')">${esc(S[w].name || (w === 'me' ? 'Você' : 'Referência'))}</button>`).join('');
   const ev = (S.auto[key(S[linhaQuem].name)] || []).slice().reverse(), dias = {};
   ev.forEach(e => (dias[hoje(Date.parse(e.t))] = dias[hoje(Date.parse(e.t))] || []).push(e));
   $('linha').innerHTML = Object.keys(dias).length ? Object.entries(dias).slice(0, 30).map(([d, es]) => `<div class="tl-dia"><div class="tl-d">${new Date(d + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' })}</div>${es.map((e, i) => `<div class="tl-e" style="animation-delay:${i * .03}s"><span>${e.ico}</span><div>${esc(e.txt)}<small>${new Date(e.t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</small></div></div>`).join('')}</div>`).join('')
@@ -177,7 +186,6 @@ const MARCOS = [
   ['lv25', '⭐', 'Nível 25', '', () => (last('me')?.lv || 0) >= 25], ['lv50', '⭐', 'Nível 50', '', () => (last('me')?.lv || 0) >= 50],
   ['lv75', '🌟', 'Nível 75', '', () => (last('me')?.lv || 0) >= 75], ['lv100', '💫', 'Nível 100', '', () => (last('me')?.lv || 0) >= 100],
   ['d100', '⚔️', '100 vitórias', '100 duelos vencidos', () => (last('me')?.dw || 0) >= 100], ['d500', '🗡️', '500 vitórias', '500 duelos vencidos', () => (last('me')?.dw || 0) >= 500],
-  ['passou', '🚀', 'Passou a referência', 'Mais pontos base por nível que a referência em algum atributo', () => { const s = last('me'), R = last('ref'); return s && R && s.b.some((v, i) => v / s.lv > R.b[i] / R.lv); }],
 ];
 function checkMarcos() {
   if (!last('me')) return; const novos = [];
@@ -188,6 +196,15 @@ function checkMarcos() {
 function rMarcos() {
   const n = MARCOS.filter(m => S.marcos[m[0]]).length;
   $('marcos').innerHTML = `<p class="sm">${n} de ${MARCOS.length} conquistados</p><div class="bar" style="margin-bottom:14px"><i style="--p:${n / MARCOS.length * 100}%"></i></div><div class="marcos">${MARCOS.map((m, i) => `<div class="marco ${S.marcos[m[0]] ? 'on' : ''}" style="animation-delay:${i * .03}s"><span>${m[1]}</span><b>${m[2]}</b><small>${m[3] || ''}${S.marcos[m[0]] ? `<br>${new Date(S.marcos[m[0]]).toLocaleDateString('pt-BR')}` : ''}</small></div>`).join('')}</div>`;
+}
+
+// ---------- ANTES × AGORA (comparação consigo mesmo) ----------
+function rPeriodo() {
+  const s = last('me'); if (!s) { $('periodo').innerHTML = '<p class="sm">Escolha o seu personagem.</p>'; return; }
+  const ini = snaps('me')[0], P = [['ontem', ago('me', DAY)], ['7 dias', ago('me', 7 * DAY)], ['30 dias', ago('me', 30 * DAY)], ['início', ini]];
+  const linhas = [['Nível', V.lv], ['Atributos base', V.base], ['Força base', V.b0], ['Físico base', V.b1], ['Sorte base', V.b2], ['Tenacidade base', V.b3], ['Pontos base por nível', V.ppl, 1], ['Vida', V.hp], ['Dano', V.dmg], ['Crítico %', V.crit, 1], ['Resist. crítico %', V.res, 1], ['Bônus dos itens', V.gear], ['Honra', V.honor], ['Ranking', V.rank, 0, -1], ['Vitórias %', V.wr, 1]];
+  $('pKpis') && kpis('pKpis', [['Dias acompanhando', histDays('me'), `desde ${new Date(ini.t).toLocaleDateString('pt-BR')}`, 0], ['Níveis no total', s.lv - ini.lv, `${fmt(ini.lv)} → ${fmt(s.lv)}`], ['Pontos base ganhos', sum(s.b) - sum(ini.b), `${fmt(sum(ini.b))} → ${fmt(sum(s.b))}`], ['Vida ganha', s.hp - ini.hp, `+${fmt(ini.hp ? (s.hp / ini.hp - 1) * 100 : 0)}%`]]);
+  $('periodo').innerHTML = `<table><tr><th></th><th>Agora</th>${P.map(p => `<th>vs ${p[0]}</th>`).join('')}</tr>${linhas.map(([n, f, d = 0, bom = 1]) => `<tr><td>${n}</td><td><b>${fmt(f(s), d)}</b></td>${P.map(([, o]) => `<td>${o && f(o) != null && o.t !== s.t ? pill(f(s) - f(o), bom, d) || '<span class="sm">=</span>' : '<span class="sm">—</span>'}</td>`).join('')}</tr>`).join('')}</table><p class="sm" style="color:var(--mu);margin-top:6px">Cada coluna compara a ficha de agora com a foto mais próxima daquele momento. Ranking: número menor é melhor.</p>`;
 }
 
 // ---------- SIMULADOR "e se" ----------
@@ -231,26 +248,6 @@ function simAuto() {
 }
 function simZera() { document.querySelectorAll('#simSl input').forEach(r => r.value = 0); simUpd(); }
 
-// ---------- RANKING da ferramenta ----------
-let rankCache = null;
-async function rRank() {
-  if (rankCache && Date.now() - rankCache.t < 10 * 60e3) return pintaRank(rankCache.rows);
-  $('rank').innerHTML = '<p class="sm"><span class="spin"></span> Juntando o histórico de quem usa a ferramenta…</p>';
-  try {
-    const lista = (await getJSON(`https://raw.githubusercontent.com/${REPO}/main/acompanhados.json?t=${Date.now()}`)).personagens.slice(0, 80);
-    const rows = [], fila = lista.slice();
-    await Promise.all(Array.from({ length: 6 }, async () => { while (fila.length) { const n = fila.shift(); try { const d = await getJSON(RAW + encodeURIComponent(key(n)) + '.json'); const h = d.historico || []; if (!h.length) continue; const a = h.at(-1), t = Date.parse(a.t) - 7 * DAY; let b = h[0]; for (const x of h) if (Date.parse(x.t) <= t) b = x; rows.push({ n: d.nome || n, lv: a.lv, cls: a.cls, dl: a.lv - b.lv, db: sum(a.b) - sum(b.b), dias: (Date.parse(a.t) - Date.parse(b.t)) / DAY }); } catch { } } }));
-    rankCache = { t: Date.now(), rows }; pintaRank(rows);
-  } catch { $('rank').innerHTML = '<p class="sm">Não consegui ler a lista agora. Tente de novo em instantes.</p>'; }
-}
-let rankPor = 'db';
-function pintaRank(rows) {
-  const r = rows.slice().sort((a, b) => b[rankPor] - a[rankPor] || b.lv - a.lv);
-  $('rank').innerHTML = `<div class="row" style="margin-top:0">${[['db', 'Pontos base na semana'], ['dl', 'Níveis na semana'], ['lv', 'Nível']].map(o => `<button class="chip ${o[0] === rankPor ? 'on' : ''}" data-onclick="rankOrd('${o[0]}')">${o[1]}</button>`).join('')}</div>
-   <table style="margin-top:10px"><tr><th>#</th><th>Personagem</th><th>Classe</th><th>Nível</th><th>+Níveis</th><th>+Pontos base</th></tr>${r.map((x, i) => `<tr class="${key(x.n) === key(S.me.name) ? 'eu' : key(x.n) === key(S.ref.name) ? 'ele' : ''}"><td>${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</td><td><b>${esc(x.n)}</b></td><td>${CLS[x.cls]?.n || ''}</td><td>${x.lv}</td><td>${pill(x.dl) || '0'}</td><td>${pill(x.db) || '0'}</td></tr>`).join('')}</table>
-   <p class="sm" style="color:var(--mu);margin-top:6px">Só entra quem é acompanhado pelo robô (${rows.length} personagens). Últimos 7 dias, ou desde o início do acompanhamento.</p>`;
-}
-function rankOrd(k) { rankPor = k; pintaRank(rankCache?.rows || []); }
 
 // ---------- IMAGEM para compartilhar ----------
 async function compartilhar() {
@@ -300,8 +297,8 @@ setInterval(() => {
   }
 }, 60e3);
 const PASSOS = [
-  ['#pickCard', 'Comece aqui: digite o seu nome do jogo e o de quem você quer alcançar. Eu sugiro uma referência da sua classe.'],
-  ['nav', 'A ferramenta tem 4 áreas: <b>Eu</b> (o que fazer agora), <b>Evolução</b> (metas e histórico), <b>Comparar</b> (referência, simulador, ranking) e <b>Ajustes</b>.'],
+  ['#pickCard', 'Comece aqui: digite o seu nome do jogo. A partir daí eu acompanho a sua ficha sozinho.'],
+  ['nav', 'Tudo gira em torno de você: <b>Histórico</b> do que mudou, <b>Eu × eu</b> (antes e agora), <b>Metas</b> e <b>Itens</b>, onde você confere qualquer item antes de comprar, usar ou vender.'],
   ['#iniPasso', 'Este é o seu próximo passo: uma ação por vez. Marque <b>Feito</b> e a próxima aparece.'],
   ['#fab', 'Mudou algo no jogo? Toque aqui e conte do seu jeito: "upei, coloquei 3 em força e ganhei uma M70".'],
 ];
@@ -309,7 +306,7 @@ let passo = 0;
 function tour() { go('inicio'); passo = 0; mostraPasso(); }
 function mostraPasso() {
   document.querySelectorAll('.tour-on').forEach(e => e.classList.remove('tour-on')); $('tourBox')?.remove();
-  if (passo >= PASSOS.length) { S.tour = 1; if (S.me.name && S.ref.name) S.pickOpen = false; save(); pickBar(); return; }
+  if (passo >= PASSOS.length) { S.tour = 1; if (S.me.name) S.pickOpen = false; save(); pickBar(); return; }
   const [sel, txt] = PASSOS[passo], el = document.querySelector(sel); if (!el) { passo++; return mostraPasso(); }
   if (sel === '#pickCard') { S.pickOpen = true; pickBar(); }
   el.classList.add('tour-on'); el.scrollIntoView({ block: 'center', behavior: 'smooth' });
