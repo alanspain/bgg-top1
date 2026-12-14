@@ -191,6 +191,7 @@ function effTxt(e) {
     case 36: return `${pc(a)} dano vs ${CLS[b]?.n || 'classe ' + b}`; case 14: return `${fmt(a * 100)}% de chance de tirar ${fmt((b ?? a) * 100)}% da vida antes da luta`;
     case 1: return `${pc(a)} dano de golpe crítico`; case 3: return `reduz em ${fmt(a * 100)}% a chance de o rival acertar`; case 7: return `${pc(a)} precisão`;
     case 9: return `reduz em ${fmt(a * 100)}% o dano de explosões`; case 30: return `dano ${pc(a)} · precisão ${pc(b)}`; case 31: return `dano ${pc(a)} · crítico ${pc(b)}`; case 32: return `dano ${pc(a)}`;
+    case 8: return `reduz em ${fmt(a * 100)}% o dano recebido`; case 6: return `${pc(a)} dano causado`;
     default: return `efeito ${e.id}: ${pc(a)}`;
   }
 }
@@ -323,7 +324,7 @@ function rSug() {
   const pt = pendentesTexto(); if (pt) add(2, '🗒️', `${pt} coisa(s) que você contou em <b>Conte o que mudou</b> ainda não aparecem na ficha depois de 2 horas. Confira se os pontos foram aplicados e os itens equipados.`);
   out.sort((a, b) => b.pri - a.pri);
   const P = { 3: ['Alta', 'dn'], 2: ['Média', 'nt'], 1: ['Dica', 'up'] };
-  $('sug').innerHTML = out.map((o, i) => `<div class="ins" style="animation-delay:${i * .06}s"><span class="e">${o.ico}</span><div><span class="pill ${P[o.pri][1]}">${P[o.pri][0]}</span> ${o.txt}</div></div>`).join('');
+  window.SUGS = out; if (typeof renderMissoes == 'function') renderMissoes(out); else $('sug').innerHTML = out.map((o, i) => `<div class="ins" style="animation-delay:${i * .06}s"><span class="e">${o.ico}</span><div><span class="pill ${P[o.pri][1]}">${P[o.pri][0]}</span> ${o.txt}</div></div>`).join('');
   S.lastSug = out.slice(0, 6).map(o => o.txt.replace(/<[^>]+>/g, '')); save();
 }
 
@@ -459,11 +460,15 @@ const NO_JOGO = location.hostname.endsWith('badgamegangster.com');
 const ORDEM = ['VEHICLE', 'HOUSE', 'PET', 'LUXURY', 'BODYGUARD', 'ACCESSORY', 'TATTOO', 'LUCKY_CHARM'];
 const ICO_SLOT = { VEHICLE: '🚗', HOUSE: '🏠', PET: '🐯', LUXURY: '💎', BODYGUARD: '🕴️', ACCESSORY: '🧰', TATTOO: '🖋️', LUCKY_CHARM: '🍀', FOOD: '🍝', WEAPON: '🔫', SKILL: '🎓', AMMUNITION: '🧨', SURPRISE: '💥' };
 const TIP = {}; let tipN = 0;
-function slotImg(i) {
-  const q = QUAL[i.quality] || QUAL.COMMON, pic = (i.pictures || []).at(-1), id = 't' + (++tipN); TIP[id] = i;
+// imagens que existem no jogo (catálogo hashes.json de 14/12/2026): liga cada item à melhor versão disponível
+const IMGS = new Set('accessory_6_0_1_1,accessory_6_0_2_1,accessory_6_0_3_1,accessory_6_0_4_1,accessory_6_0_5_1,accessory_6_0_6_1,accessory_6_0_7_1,accessory_6_0_8_1,consumables_4_1_1_1,consumables_4_1_1_2,consumables_4_1_1_4,consumables_4_1_2_1,consumables_4_1_2_2,consumables_4_1_2_4,consumables_4_1_3_1,consumables_4_1_3_2,consumables_4_1_3_4,consumables_4_1_4_1,consumables_4_1_4_2,consumables_4_1_4_4,consumables_4_1_5_1,consumables_4_1_5_2,consumables_4_1_5_4,consumables_4_1_6_1,consumables_4_1_6_2,consumables_4_1_6_4,consumables_4_1_7_1,consumables_4_1_7_2,consumables_4_1_7_4,consumables_4_1_8_1,consumables_4_1_8_2,consumables_4_1_8_4,consumables_4_1_9_1,consumables_4_1_9_2,consumables_4_1_9_4,consumables_4_2_10_1,consumables_4_2_10_2,consumables_4_2_10_3,consumables_4_2_10_4,consumables_4_2_11_1,consumables_4_2_11_2,consumables_4_2_11_4,consumables_4_2_20_3,consumables_4_2_20_4,consumables_4_3_14_1,consumables_4_3_14_2,consumables_4_3_14_4,consumables_4_3_15_1,consumables_4_3_15_2,consumables_4_3_15_4,consumables_4_3_16_1,consumables_4_3_16_2,consumables_4_3_16_4,consumables_4_3_17_1,consumables_4_3_17_2,consumables_4_3_17_4,consumables_4_3_18_1,consumables_4_3_18_2,consumables_4_3_18_4,consumables_4_3_19_1,consumables_4_3_19_2,consumables_4_3_19_4,consumables_4_4_12_1,consumables_4_4_12_2,consumables_4_4_12_4,consumables_4_4_13_1,consumables_4_4_13_2,consumables_4_4_13_4,energy_drink_attack,energy_drink_luck,energy_drink_toughness,extra_7_1_1_1,food_2_0_0_0,food_2_0_10_1,food_2_0_11_2,food_2_0_12_2,food_2_0_13_2,food_2_0_14_2,food_2_0_1_1,food_2_0_1_2,food_2_0_2_1,food_2_0_2_2,food_2_0_3_1,food_2_0_3_2,food_2_0_4_1,food_2_0_4_2,food_2_0_5_1,food_2_0_5_2,food_2_0_5_4,food_2_0_6_1,food_2_0_7_1,food_2_0_8_1,food_2_0_9_1,gear_1_1_0_0,gear_1_1_10_1,gear_1_1_11_1,gear_1_1_12_1,gear_1_1_13_1,gear_1_1_14_1,gear_1_1_15_1,gear_1_1_16_1,gear_1_1_17_1,gear_1_1_18_1,gear_1_1_190_1,gear_1_1_191_1,gear_1_1_193_4,gear_1_1_19_1,gear_1_1_1_1,gear_1_1_20_1,gear_1_1_21_1,gear_1_1_22_1,gear_1_1_23_1,gear_1_1_24_1,gear_1_1_25_1,gear_1_1_26_1,gear_1_1_27_1,gear_1_1_28_1,gear_1_1_29_1,gear_1_1_2_1,gear_1_1_30_1,gear_1_1_31_1,gear_1_1_32_1,gear_1_1_33_1,gear_1_1_34_1,gear_1_1_35_1,gear_1_1_36_1,gear_1_1_37_1,gear_1_1_3_1,gear_1_1_4_1,gear_1_1_5_1,gear_1_1_6_1,gear_1_1_7_1,gear_1_1_8_1,gear_1_1_9_1,gear_1_2_0_0,gear_1_2_38_1,gear_1_2_39_1,gear_1_2_40_1,gear_1_2_41_1,gear_1_2_42_1,gear_1_2_43_1,gear_1_2_44_1,gear_1_2_45_1,gear_1_2_46_1,gear_1_2_47_1,gear_1_2_48_1,gear_1_2_49_1,gear_1_2_50_1,gear_1_2_51_1,gear_1_2_52_1,gear_1_2_53_1,gear_1_2_54_1,gear_1_2_55_1,gear_1_2_56_1,gear_1_2_57_1,gear_1_2_58_1,gear_1_3_0_0,gear_1_3_59_1,gear_1_3_60_1,gear_1_3_61_1,gear_1_3_62_1,gear_1_3_63_1,gear_1_3_64_1,gear_1_3_65_1,gear_1_3_66_1,gear_1_3_67_1,gear_1_3_68_1,gear_1_3_69_1,gear_1_3_70_1,gear_1_3_71_1,gear_1_3_72_1,gear_1_3_73_1,gear_1_3_74_1,gear_1_3_75_1,gear_1_3_76_1,gear_1_3_77_1,gear_1_3_78_1,gear_1_4_0_0,gear_1_4_100_1,gear_1_4_101_1,gear_1_4_102_1,gear_1_4_79_1,gear_1_4_80_1,gear_1_4_81_1,gear_1_4_82_1,gear_1_4_83_1,gear_1_4_84_1,gear_1_4_85_1,gear_1_4_86_1,gear_1_4_87_1,gear_1_4_88_1,gear_1_4_89_1,gear_1_4_90_1,gear_1_4_91_1,gear_1_4_92_1,gear_1_4_93_1,gear_1_4_94_1,gear_1_4_95_1,gear_1_4_96_1,gear_1_4_97_1,gear_1_4_98_1,gear_1_4_99_1,gear_1_5_0_0,gear_1_5_103_1,gear_1_5_104_1,gear_1_5_105_1,gear_1_5_106_1,gear_1_5_107_1,gear_1_5_108_1,gear_1_5_109_1,gear_1_5_110_1,gear_1_5_111_1,gear_1_5_112_1,gear_1_5_113_1,gear_1_5_114_1,gear_1_5_115_1,gear_1_5_116_1,gear_1_5_117_1,gear_1_5_118_1,gear_1_5_119_1,gear_1_5_120_1,gear_1_5_121_1,gear_1_5_122_1,gear_1_5_123_1,gear_1_5_124_1,gear_1_5_125_1,gear_1_5_126_1,gear_1_6_0_0,gear_1_6_127_1,gear_1_6_128_1,gear_1_6_129_1,gear_1_6_130_1,gear_1_6_131_1,gear_1_6_132_1,gear_1_6_133_1,gear_1_6_134_1,gear_1_6_135_1,gear_1_6_136_1,gear_1_6_137_1,gear_1_6_138_1,gear_1_6_139_1,gear_1_6_140_1,gear_1_6_141_1,gear_1_6_142_1,gear_1_6_143_1,gear_1_6_144_1,gear_1_6_145_1,gear_1_6_146_1,gear_1_6_147_1,gear_1_6_148_1,gear_1_6_149_1,gear_1_6_192_4,gear_1_7_0_0,gear_1_7_150_1,gear_1_7_151_1,gear_1_7_152_1,gear_1_7_153_1,gear_1_7_154_1,gear_1_7_155_1,gear_1_7_156_1,gear_1_7_157_1,gear_1_7_158_1,gear_1_7_159_1,gear_1_7_160_1,gear_1_7_161_1,gear_1_7_162_1,gear_1_7_163_1,gear_1_7_164_1,gear_1_7_165_1,gear_1_7_166_1,gear_1_7_167_1,gear_1_7_168_1,gear_1_7_169_1,gear_1_7_170_1,gear_1_7_171_1,gear_1_7_172_1,gear_1_8_0_0,gear_1_8_173_1,gear_1_8_174_1,gear_1_8_175_1,gear_1_8_176_1,gear_1_8_177_1,gear_1_8_178_1,gear_1_8_179_1,gear_1_8_180_1,gear_1_8_181_1,gear_1_8_182_1,gear_1_8_183_1,gear_1_8_184_1,gear_1_8_185_1,gear_1_8_186_1,gear_1_8_187_1,gear_1_8_188_1,gear_1_8_189_1,skill_5_0_10_1,skill_5_0_11_1,skill_5_0_12_1,skill_5_0_13_1,skill_5_0_14_1,skill_5_0_15_1,skill_5_0_16_1,skill_5_0_17_1,skill_5_0_18_1,skill_5_0_19_1,skill_5_0_1_1,skill_5_0_2_1,skill_5_0_3_1,skill_5_0_4_1,skill_5_0_5_1,skill_5_0_6_1,skill_5_0_7_1,skill_5_0_8_1,skill_5_0_9_1,weapon_3_0_0_1,weapon_3_1_0_0,weapon_3_1_1_0,weapon_3_1_1_1,weapon_3_1_2_1,weapon_3_1_3_1,weapon_3_1_4_1,weapon_3_1_5_1,weapon_3_1_6_1,weapon_3_1_7_1,weapon_3_1_8_1,weapon_3_2_10_1,weapon_3_2_11_1,weapon_3_2_12_1,weapon_3_2_13_1,weapon_3_2_14_1,weapon_3_2_15_1,weapon_3_2_16_1,weapon_3_2_17_1,weapon_3_2_52_1,weapon_3_2_9_1,weapon_3_3_18_1,weapon_3_3_19_1,weapon_3_3_20_1,weapon_3_3_21_1,weapon_3_3_22_1,weapon_3_3_23_1,weapon_3_3_24_1,weapon_3_3_25_1,weapon_3_3_26_1,weapon_3_3_27_1,weapon_3_3_49_1,weapon_3_3_50_1,weapon_3_3_51_1,weapon_3_4_28_1,weapon_3_4_29_1,weapon_3_4_30_1,weapon_3_4_31_1,weapon_3_4_32_1,weapon_3_4_33_1,weapon_3_4_34_1,weapon_3_4_35_1,weapon_3_4_36_1,weapon_3_4_37_1,weapon_3_4_38_1,weapon_3_4_39_1,weapon_3_4_48_4,weapon_3_5_40_1,weapon_3_5_41_1,weapon_3_5_42_1,weapon_3_5_43_1,weapon_3_5_44_1,weapon_3_5_45_1,weapon_3_5_46_1,weapon_3_5_47_1,weapon_don_sanchez_ak,weapon_don_sanchez_ak_v2,weapon_don_sanchez_ak_v3,weapon_don_sanchez_ak_v4,weapon_don_sanchez_ak_v5'.split(','));
+const melhorImg = i => (i.pictures || []).find(p => IMGS.has(p.replace(/\.webp$/, ''))) || (i.pictures || []).at(-1);
+function slotImg(i, who) {
+  const q = QUAL[i.quality] || QUAL.COMMON, pics = i.pictures || [], pic = melhorImg(i), id = 't' + (++tipN); TIP[id] = { ...i, _who: who };
+  const nv = who && S.novos?.[key(S[who].name)]?.[i.name] > Date.now() - 2 * DAY ? ' novo' : '';
   const ic = ICO_SLOT[i.gearSlot] || ICO_SLOT[i.subtype] || ICO_SLOT[i.type] || '📦';
   const sel = i.damageMin != null ? `<span class="fx-dm">${fmt(i.damageMin)}–${fmt(i.damageMax)}</span>` : i.amount > 1 ? `<span class="fx-dm">×${fmt(i.amount)}</span>` : '';
-  return `<div class="fx-it" data-tip="${id}" style="--q:var(${q[1]})">${sel}${pic && ART ? `<img src="${ART}items/${esc(pic)}" alt="${esc(i.name)}" loading="lazy" data-ic="${ic}">` : `<span class="fx-ic">${ic}</span>`}</div>`;
+  return `<div class="fx-it${nv}" data-tip="${id}" data-slot="${i.gearSlot || ''}" style="--q:var(${q[1]})">${sel}${pic && ART ? `<img src="${ART}items/${esc(pic)}" alt="${esc(i.name)}" loading="lazy" data-ic="${ic}" data-alt="${esc(pics.slice(1).join('|'))}">` : `<span class="fx-ic">${ic}</span>`}</div>`;
 }
 function tipHTML(i) {
   const q = QUAL[i.quality] || QUAL.COMMON;
@@ -472,6 +477,7 @@ function tipHTML(i) {
   ATK.forEach((k, n) => { if (i.bonus?.[k]) linhas.push(`${AL[n]} <b>+${fmt(i.bonus[k])}</b>`); if (i.percent?.[k]) linhas.push(`${AL[n]} <b>${i.percent[k] > 0 ? '+' : ''}${i.percent[k]}%</b>`); });
   if (i.damageMin != null) linhas.unshift(`Dano <b>${fmt(i.damageMin)} – ${fmt(i.damageMax)}</b>`);
   (i.effects || []).forEach(e => linhas.push(effTxt(e)));
+  if (i.gearSlot && i._who) { const o = i._who === 'me' ? 'ref' : 'me', x = gearOf(prof(o)).find(g => g.gearSlot === i.gearSlot); if (x && S[o].name) { const d = isum(i) - isum(x); linhas.push(`<hr style="border:0;border-top:1px dashed #d9cfc4;margin:4px 0"><small>${esc(S[o].name)}: ${esc(x.name)} (nív. ${x.level})</small><br>${d === 0 ? 'mesmo total de atributos' : `<b style="color:${d > 0 ? 'var(--ok)' : 'var(--win-red)'}">${d > 0 ? '+' : ''}${fmt(d)}</b> de atributos ${d > 0 ? 'a mais' : 'a menos'} que o dele(a)`}`); } }
   return `<div class="tt-h" style="background:var(${q[1]})">${esc(i.name)}</div><div class="tt-b"><small>${esc(tipo || '')} · ${q[0]}${i.level ? ' · nível ' + i.level : ''}${i.amount > 1 ? ' · ×' + i.amount : ''}</small>${linhas.map(l => `<div>${l}</div>`).join('') || '<div>sem bônus de atributo</div>'}</div>`;
 }
 function fichaJogo(who) {
@@ -484,18 +490,18 @@ function fichaJogo(who) {
     <div class="fx-id"><div class="fx-nm">${esc(p.name)} ${artImg(CLS_IMG[p.class] || CLS_IMG[1], c.n || '', 'fx-cls', '')}</div><small>${esc(p.family?.name || p.family || 'sem família')} · ${c.n || ''} · rank ${fmt(p.rank)} · honra ${fmt(p.honor)}</small>
      <table class="fx-at">${AL.map((l, n) => `<tr><td>${l}</td><td>${fmt(s.a[n])}</td></tr>`).join('')}</table></div></div>
    <div class="fx-sec">Equipamento</div>
-   <div class="fx-gear">${ORDEM.map(k => porSlot[k] ? slotImg(porSlot[k]) : `<div class="fx-it vz" title="${SLOT[k]} vazio"><span class="fx-ic">${ICO_SLOT[k]}</span></div>`).join('')}</div>
-   <div class="fx-food">${[0, 1, 2].map(n => food[n] ? slotImg(food[n]) : '<div class="fx-it vz" title="comida vazia"><span class="fx-ic">🍽️</span></div>').join('')}
+   <div class="fx-gear">${ORDEM.map(k => porSlot[k] ? slotImg(porSlot[k], who) : `<div class="fx-it vz" title="${SLOT[k]} vazio"><span class="fx-ic">${ICO_SLOT[k]}</span></div>`).join('')}</div>
+   <div class="fx-food">${[0, 1, 2].map(n => food[n] ? slotImg(food[n], who) : '<div class="fx-it vz" title="comida vazia"><span class="fx-ic">🍽️</span></div>').join('')}
     <div class="fx-sd">${(() => { const w = (g.items || []).filter(i => i.type === 'WEAPON').sort((a, b) => b.damageMax - a.damageMax)[0]; return w ? `Arma <b>${esc(w.name)}</b> ${fmt(w.damageMin)}–${fmt(w.damageMax)}<br>` : ''; })()}Vida <b>${fmt(s.hp)}</b><br>Dano <b>${fmt(s.dmg)}</b><br>Crít. <b>${fmt(s.crit, 1)}%</b> · Res. <b>${fmt(s.res, 1)}%</b></div></div>
    <div class="fx-sec">Equipamentos de combate <small>${g.columns}×${g.rows}</small></div>
    <div class="fx-grid" style="grid-template-columns:repeat(${g.columns},1fr);grid-template-rows:repeat(${g.rows},1fr);aspect-ratio:${g.columns}/${g.rows};background-size:calc(100% / ${g.columns}) calc(100% / ${g.rows})">
-    ${(g.items || []).map(i => `<div class="fx-gi" style="grid-column:${i.x + 1}/span ${i.w};grid-row:${i.y + 1}/span ${i.h}">${slotImg(i)}</div>`).join('')}</div>
+    ${(g.items || []).map(i => `<div class="fx-gi" data-t="${i.type}" style="grid-column:${i.x + 1}/span ${i.w};grid-row:${i.y + 1}/span ${i.h}">${slotImg(i, who)}</div>`).join('')}</div>
   </div>`;
 }
 function fichasLado(alvo) {
   const el = $(alvo); if (!el) return;
   el.innerHTML = `<div class="fx-par">${fichaJogo('me')}${fichaJogo('ref')}</div>`;
-  el.querySelectorAll('img[data-ic]').forEach(im => im.addEventListener('error', () => { im.outerHTML = `<span class="fx-ic">${im.dataset.ic}</span>`; }, { once: true }));
+  el.querySelectorAll('img[data-ic]').forEach(im => im.addEventListener('error', () => { const alt = (im.dataset.alt || '').split('|').filter(Boolean); if (alt.length) { im.dataset.alt = alt.slice(1).join('|'); im.src = ART + 'items/' + alt[0]; } else im.outerHTML = `<span class="fx-ic">${im.dataset.ic}</span>`; }));
 }
 // balão ao passar o mouse (ou tocar)
 (() => {
@@ -513,7 +519,7 @@ document.addEventListener('click', e => {
 });
 
 // ---------- início e atualização automática ----------
-go(S.tab || 'painel');
+if (typeof AREAS == 'undefined') go(S.tab || 'painel');
 (async () => { await refresh('me'); await refresh('ref'); })();
 setInterval(() => { if (!document.hidden) { refresh('me'); refresh('ref'); } }, 10 * 60e3);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.me.at && Date.now() - Date.parse(S.me.at) > 10 * 60e3) { refresh('me'); refresh('ref'); } });
