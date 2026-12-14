@@ -1,0 +1,8 @@
+{
+  "name": "bgg-acompanhamento",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Acompanhamento do personagem BadGameGangster com proxy de testes para a API de personagens",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}

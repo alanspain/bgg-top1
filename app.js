@@ -234,7 +234,8 @@ function dispatch(ev){return e=>{const el=e.target.closest("[data-on"+ev+"]");if
 document.addEventListener("click",dispatch("click"));document.addEventListener("change",dispatch("change"));
 
 // ================= API DE PERSONAGENS =================
-const API=location.hostname.endsWith('badgamegangster.com')?'':'https://badgamegangster.com';
+// no site deles ou no servidor proxy (server.js) a API é do mesmo endereço; no GitHub Pages tenta direto
+const API=location.hostname.endsWith('github.io')?'https://badgamegangster.com':'';
 const PROFILE='https://jogar.badgamegangster.com/perfil?lang=pt&nome=';
 const CLSID={1:'Atacador',2:'Tático',3:'Vilão'};
 const QUAL={COMMON:['Comum','--t-cash'],UNCOMMON:['Ouro','--t-gold'],RARE:['Ouro','--t-gold'],EPIC:['Épico','--t-epic'],LEGENDARY:['Lendário','--t-leg'],UNIQUE:['Único','--t-uni']};
@@ -242,7 +243,17 @@ const SLOT={VEHICLE:'Veículo',HOUSE:'Casa',PET:'Animal',LUXURY:'Luxo',BODYGUARD
 const SUB={PISTOL:'Pistola',SMG:'Submetralhadora',SHOTGUN:'Espingarda',RIFLE:'Fuzil de assalto',SNIPER:'Espingarda sniper',SURPRISE:'Início da luta',AMMUNITION:'Munição',FOOD:'Comida',SKILL:'Habilidade',ACCESSORY:'Acessório'};
 const ATK=['attack','endurance','luck','toughness'],AL={attack:'Força',endurance:'Físico',luck:'Sorte',toughness:'Tenacidade'};
 const pc=v=>(v>0?'+':'')+fmt(v*100,0)+'%';
-function effTxt(e){if(e.id==36)return `${pc(e.a)} dano vs ${CLSID[e.b]||'classe '+e.b}`;if(e.id==14)return `tira ${fmt(e.a*100)}% da vida máx. no início`;if(e.id==7)return `${pc(e.a)} precisão`;return `efeito ${e.id}: ${pc(e.a)}${e.b!=null&&e.b<1?' a '+pc(e.b):''}`}
+function effTxt(e){const a=e.a,b=e.b;switch(e.id){
+ case 36:return `${pc(a)} dano vs ${CLSID[b]||"classe "+b}`;
+ case 14:return `${fmt(a*100)}% de chance de tirar ${fmt((b??a)*100)}% da vida antes da luta`;
+ case 1:return `${pc(a)} dano de golpe crítico`;
+ case 3:return `reduz em ${fmt(a*100)}% a chance de o rival acertar`;
+ case 7:return `${pc(a)} precisão`;
+ case 9:return `reduz em ${fmt(a*100)}% o dano de explosões`;
+ case 30:return `dano ${pc(a)} · precisão ${pc(b)}`;
+ case 31:return `dano ${pc(a)} · crítico ${pc(b)}`;
+ case 32:return `dano ${pc(a)}`;
+ default:return `efeito ${e.id}: ${pc(a)}${b!=null&&Math.abs(b)<1?" / "+pc(b):""}`}}
 function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 
 function mapPlayer(p){
@@ -290,7 +301,7 @@ function itemsHTML(m){if(!m?.gear)return '—';return `<p class="sm" style="colo
  <h3 class="bb" style="color:var(--ink);font-size:18px;margin:14px 0 4px">Grade de combate</h3>
  <table><tr><th>Tipo</th><th>Item</th><th>Raridade</th><th class="r">Qtd.</th><th>Efeito</th></tr>${m.combat.map(c=>`<tr><td>${c.sub}</td><td>${esc(c.n)}</td><td>${qTag(c.q)}</td><td class="r">${c.amt>1?fmt(c.amt):''}</td><td>${[c.dmg&&('dano '+c.dmg),bTxt(c.b,c.p)!='—'?bTxt(c.b,c.p):'',...c.fx].filter(Boolean).join(' · ')||'—'}</td></tr>`).join('')}</table>
  <p class="sm" style="margin-top:6px;color:var(--mu)">Atributos base (sem itens e comida): ${ATK.map(k=>`${AL[k]} ${fmt(m.base[k])}`).join(' · ')}. Itens somam ${ATK.map(k=>`+${m.flat[k]}`).join('/')}; comida ${ATK.map(k=>`+${m.pct[k]}%`).join('/')}.</p>`}
-const frame=n=>!n?'—':API!==''?`<p class="sm" style="color:var(--ink)">O perfil ilustrado do jogo só abre dentro de badgamegangster.com.</p><div class="row"><a class="btn" target="_blank" href="${PROFILE+encodeURIComponent(n)}">Abrir perfil de ${esc(n)}</a></div>`:`<iframe src="${PROFILE+encodeURIComponent(n)}" style="width:100%;height:520px;border:0;border-radius:6px;background:#0b0d10" loading="lazy" title="Perfil de ${esc(n)}"></iframe>`;
+const frame=n=>!n?'—':!location.hostname.endsWith('badgamegangster.com')?`<p class="sm" style="color:var(--ink)">O perfil ilustrado do jogo só abre dentro de badgamegangster.com.</p><div class="row"><a class="btn" target="_blank" href="${PROFILE+encodeURIComponent(n)}">Abrir perfil de ${esc(n)}</a></div>`:`<iframe src="${PROFILE+encodeURIComponent(n)}" style="width:100%;height:520px;border:0;border-radius:6px;background:#0b0d10" loading="lazy" title="Perfil de ${esc(n)}"></iframe>`;
 
 window.renderFicha=function(){const f=S.f,c=CL[S.cls]||{};['coins','gold','free','energy','reserve'].forEach(k=>$('ff_'+k).value=f[k]??'');$('ff_goal').value=f.goal||'duelos';if(f.name)$('meName').value=f.name;
  const pts=f.lv?(N(f.free)+Math.floor(Math.max(0,N(f.coins)-N(f.reserve))/1500)):null;
