@@ -36,19 +36,15 @@ function renderCls(){$('cls').innerHTML=Object.entries(CL).map(([n,c],i)=>`<div 
 function pickClass(n){S.cls=n;S.f.cls=n;save();renderCls();toast('Classe: '+n);setTimeout(()=>go('ficha'),600)}
 
 // ================= OCR =================
-const FIELDS=[["lv","Nível"],["str","Força de ataque"],["phy","Físico"],["luck","Sorte"],["tough","Tenacidade"],["dmg","Dano"],["hp","Vida"],["crit","Golpe crítico %"],["res","Resistência %"],["coins","Moedas"],["free","Pontos grátis"],["gold","Ouro"],["energy","Energia"],["honor","Honra"]];
+const FIELDS=[["lv","Nível"],["str","Força de ataque"],["phy","Físico"],["luck","Sorte"],["tough","Tenacidade"],["dmg","Dano"],["hp","Vida"],["crit","Golpe crítico %"],["res","Resistência %"],["coins","Dinheiro"],["free","Pontos grátis"],["gold","Ouro"],["energy","Energia"],["honor","Honra"]];
 const KEYS={lv:/n[ií]vel|level|lv/i,str:/for[çc]a|ataque|attack/i,phy:/f[ií]sico|physi/i,luck:/sorte|luck/i,tough:/tenac|tough/i,dmg:/dano|damage/i,hp:/vida|life|hp|health/i,crit:/cr[ií]tic/i,res:/resist/i,coins:/moeda|dinheiro|money|\$/i,free:/gr[aá]tis|livre|free/i,gold:/ouro|gold/i,energy:/energia|energy/i,honor:/honra|honor/i};
 function parseOCR(txt){const out={};txt.split(/\n/).forEach(line=>{const m=line.match(/(\d[\d.,]*)\s*%?/g);if(!m)return;for(const k in KEYS){if(out[k]==null&&KEYS[k].test(line)){out[k]=N(m[m.length-1].replace('%',''));break}}});return out}
-function setupDrop(dz,fi,pg,im,cb){const d=$(dz),f=$(fi);const run=file=>{if(!file)return;const url=URL.createObjectURL(file);$(im).innerHTML=`<img src="${url}">`;if(!window.Tesseract){cb(null,'Leitor indisponível (sem internet?). Preencha à mão.');return}$(pg).style.display='block';Tesseract.recognize(file,'por+eng',{logger:m=>{if(m.progress!=null)$(pg).firstElementChild.style.width=m.progress*100+'%'}}).then(r=>{$(pg).style.display='none';cb(parseOCR(r.data.text),r.data.text)}).catch(()=>cb(null,'Não consegui ler. Preencha à mão.'))};
- f.onchange=()=>run(f.files[0]);d.ondragover=e=>{e.preventDefault();d.classList.add('hv')};d.ondragleave=()=>d.classList.remove('hv');d.ondrop=e=>{e.preventDefault();d.classList.remove('hv');run(e.dataTransfer.files[0])};
- document.addEventListener('paste',e=>{if(!$(dz).closest('.mod').classList.contains('on'))return;const it=[...e.clipboardData.items].find(i=>i.type.startsWith('image'));if(it)run(it.getAsFile())})}
-
 // ================= FICHA =================
 const derive=f=>{const c=CL[f.cls||S.cls];if(!c||!f.lv)return{};return{hp:f.phy?Math.ceil(f.phy*(f.lv+1)*c.vida):null,crit:f.luck?Math.min(50,f.luck/(40.38*f.lv)*100):null,res:f.tough?Math.min(40,f.tough/(44.27*f.lv)*100):null}};
 function formHTML(pref,obj,list){return list.map(([k,l])=>`<div><label>${l}</label><input id="${pref+k}" value="${obj[k]??''}" placeholder="desconhecido"></div>`).join('')}
-function renderFicha(){$('fForm').innerHTML=formHTML('ff_',S.f,FIELDS)+`<div><label>Objetivo</label><select id="ff_goal">${['duelos','evolução','ranking','equilíbrio'].map(o=>`<option ${S.f.goal==o?'selected':''}>${o}</option>`).join('')}</select></div><div><label>Reserva de moedas</label><input id="ff_reserve" value="${S.f.reserve||0}"></div><div style="grid-column:1/-1"><label>Itens equipados e bônus</label><input id="ff_items" value="${S.f.items||''}"></div>`;
+function renderFicha(){$('fForm').innerHTML=formHTML('ff_',S.f,FIELDS)+`<div><label>Objetivo</label><select id="ff_goal">${['duelos','evolução','ranking','equilíbrio'].map(o=>`<option ${S.f.goal==o?'selected':''}>${o}</option>`).join('')}</select></div><div><label>Reserva de dinheiro</label><input id="ff_reserve" value="${S.f.reserve||0}"></div><div style="grid-column:1/-1"><label>Itens equipados e bônus</label><input id="ff_items" value="${S.f.items||''}"></div>`;
  const f=S.f,d=derive(f),c=CL[S.cls]||{};
- kpis('kFicha',[["Vida calculada",d.hp||'—',f.hp?(Math.abs(d.hp-f.hp)<2?'confere com a ficha':'ficha: '+fmt(f.hp)+' (itens/comida)'):'Físico×(nív+1)×fator'],["Crítico base",d.crit!=null?d.crit:'—','Sorte ÷ (40,38×nível), máx. 50%',1],["Resist. crítico",d.res!=null?d.res:'—','Tenacidade ÷ (44,27×nível), máx. 40%',1],["Pontos possíveis",f.lv?(N(f.free)+Math.floor(Math.max(0,N(f.coins)-N(f.reserve))/1500)):'—','grátis + moedas÷1.500'],["XP p/ próximo nível",f.lv?Math.round(toNext(f.lv)):'—','tabela da wiki']]);
+ kpis('kFicha',[["Vida calculada",d.hp||'—',f.hp?(Math.abs(d.hp-f.hp)<2?'confere com a ficha':'ficha: '+fmt(f.hp)+' (itens/comida)'):'Físico×(nív+1)×fator'],["Crítico base",d.crit!=null?d.crit:'—','Sorte ÷ (40,38×nível), máx. 50%',1],["Resist. crítico",d.res!=null?d.res:'—','Tenacidade ÷ (44,27×nível), máx. 40%',1],["Pontos possíveis",f.lv?(N(f.free)+Math.floor(Math.max(0,N(f.coins)-N(f.reserve))/1500)):'—','grátis + dinheiro÷1.500'],["XP p/ próximo nível",f.lv?Math.round(toNext(f.lv)):'—','tabela da wiki']]);
  const g=GRID.filter(x=>x[1]<=(f.lv||0)).pop()||GRID[0],gn=GRID.find(x=>x[1]>(f.lv||0));
  $('sheetView').innerHTML=`<div class="ava">${c.ico||'🕴️'}<span class="lv">NÍV. ${f.lv||'?'}</span></div><div><h3 style="font-size:30px;color:var(--gold2)">${S.cls||'Escolha a classe'} <span class="sm">${c.tag||''}</span></h3>
  <div class="attr" style="margin:10px 0">${[['Força de ataque','str'],['Físico','phy'],['Sorte','luck'],['Tenacidade','tough']].map(a=>`<div class="at"><span>${a[0]}</span><b>${f[a[1]]?fmt(f[a[1]]):'—'}</b></div>`).join('')}
@@ -56,13 +52,13 @@ function renderFicha(){$('fForm').innerHTML=formHTML('ff_',S.f,FIELDS)+`<div><la
  <p class="sm">💰 ${f.coins?fmt(f.coins):'—'} $ · 🥇 ${f.gold?fmt(f.gold):'—'} ouro · ⚡ ${f.energy||'—'}/200 · 🎖️ honra ${f.honor||'—'} · Grade ${g[0]}${gn?` (próxima ${gn[0]} no nível ${gn[1]})`:''}</p></div>`}
 function readForm(pref,list){const o={};list.forEach(([k])=>{const v=$(pref+k).value.trim();o[k]=v===''?null:N(v)});return o}
 function saveFicha(){Object.assign(S.f,readForm('ff_',FIELDS));S.f.goal=$('ff_goal').value;S.f.reserve=N($('ff_reserve').value);S.f.items=$('ff_items').value;S.f.cls=S.cls;const d=derive(S.f);['hp','crit','res'].forEach(k=>{if(S.f[k]==null&&d[k]!=null)S.f[k]=+d[k].toFixed(1)});save();renderFicha();toast('Ficha salva')}
-setupDrop('drop1','f1','pg1','im1',(o,t)=>{if(!o){$('ocr1').textContent=t;return}const n=Object.keys(o).length;Object.entries(o).forEach(([k,v])=>{const e=$('ff_'+k);if(e){e.value=v;e.style.borderColor='var(--gold)'}});$('ocr1').textContent=n?`Reconheci ${n} campo(s), marcados em dourado. Confira antes de salvar.`:'Não reconheci campos. Preencha à mão.'});
+
 
 // ================= REFERENCIA =================
 const RF=[["name","Nome"],["lv","Nível"],["str","Força"],["phy","Físico"],["luck","Sorte"],["tough","Tenacidade"],["dmg","Dano"],["hp","Vida"]];
 function renderRef(){$('rForm').innerHTML=RF.map(([k,l])=>`<div><label>${l}</label><input id="rf_${k}" value="${S.ref[k]??''}"></div>`).join('');compareRef()}
 function saveRef(){RF.forEach(([k])=>{const v=$('rf_'+k).value;S.ref[k]=k=='name'?v:(v===''?null:N(v))});save();compareRef();toast('Referência salva')}
-setupDrop('drop2','f2','pg2','im2',o=>{if(o)Object.entries(o).forEach(([k,v])=>{const e=$('rf_'+(k=='str'?'str':k));if(e)e.value=v})});
+
 function compareRef(){const f=S.f,r=S.ref;if(!r.lv||!f.lv){kpis('kRef',[["Status","—","preencha sua ficha e a do referência"]]);return}
  const A=['str','phy','luck','tough'],L={str:'Força',phy:'Físico',luck:'Sorte',tough:'Tenacidade'};
  const ps=(o,k)=>o[k]/(o.lv),sm=o=>A.reduce((s,k)=>s+(o[k]||0),0);
@@ -100,7 +96,7 @@ const me=(f=S.f)=>({c:S.cls,l:f.lv,d:f.dmg,v:f.hp,cr:f.crit||0,r:f.res||0});
 
 // ================= CHANCE =================
 function prefillRv(){const r=S.rv;[['rvN','n'],['rvC','c'],['rvL','l'],['rvD','d'],['rvV','v'],['rvCr','cr'],['rvR','r'],['rvI','i'],['rvW','w'],['rvT','t']].forEach(([id,k])=>{if(r[k]!=null)$(id).value=r[k]})}
-setupDrop('drop3','f3','pg3','im3',o=>{if(!o)return;const m={lv:'rvL',dmg:'rvD',hp:'rvV',crit:'rvCr',res:'rvR'};for(const k in m)if(o[k]!=null)$(m[k]).value=o[k]});
+
 function setGauge(p){$('gArc').style.strokeDashoffset=477.5*(1-p/100);anim($('gVal'),p);setTimeout(()=>$('gVal').textContent=Math.round(p)+'%',720)}
 function runChance(){const f=S.f;S.rv={n:$('rvN').value,c:$('rvC').value,l:N($('rvL').value),d:N($('rvD').value),v:N($('rvV').value),cr:N($('rvCr').value),r:N($('rvR').value),i:N($('rvI').value),w:N($('rvW').value),t:N($('rvT').value)};save();
  if(!S.cls||!f.lv||!f.dmg||!f.hp){$('chOut').innerHTML='<div class="verdict"><b>Chance ainda indeterminada.</b> Falta classe, nível, Dano ou Vida na sua ficha.</div>';return}
@@ -149,12 +145,12 @@ const CHK=[["Calendário diário (pular volta ao dia 1)"],["Ficha da roleta"],["
 function renderEvo(){$('eD').value=today();const D=S.days,t=today();S.chk[t]=S.chk[t]||[];
  $('chk').innerHTML=CHK.map((c,i)=>`<label style="display:flex;gap:8px;align-items:center;font-size:14px;color:var(--tx)"><input type="checkbox" style="width:auto" ${S.chk[t][i]?'checked':''} data-onchange="setChk('${t}',${i})"> ${c[0]}</label>`).join('');
  renderEvoK();drawEvo();
- $('evoTbl').innerHTML=D.length?`<table><tr><th>Dia</th><th class="r">Nív.</th><th class="r">XP</th><th class="r">Moedas</th><th class="r">Ouro</th><th class="r">Honra</th><th class="r">V/D</th></tr>${D.slice().reverse().map(z=>`<tr><td>${z.d.split('-').reverse().join('/')}</td><td class="r">${z.l||'—'}</td><td class="r">${fmt(z.x)}</td><td class="r">${fmt(z.m)}</td><td class="r">${fmt(z.o)}</td><td class="r">${fmt(z.h)}</td><td class="r">${z.w}/${z.lo}</td></tr>`).join('')}</table>`:'<p class="sm">Nenhum dia registrado ainda.</p>'}
+ $('evoTbl').innerHTML=D.length?`<table><tr><th>Dia</th><th class="r">Nív.</th><th class="r">XP</th><th class="r">Dinheiro</th><th class="r">Ouro</th><th class="r">Honra</th><th class="r">V/D</th></tr>${D.slice().reverse().map(z=>`<tr><td>${z.d.split('-').reverse().join('/')}</td><td class="r">${z.l||'—'}</td><td class="r">${fmt(z.x)}</td><td class="r">${fmt(z.m)}</td><td class="r">${fmt(z.o)}</td><td class="r">${fmt(z.h)}</td><td class="r">${z.w}/${z.lo}</td></tr>`).join('')}</table>`:'<p class="sm">Nenhum dia registrado ainda.</p>'}
 function renderEvoK(){const D=S.days,n=D.length,t=today(),c=(S.chk[t]||[]).filter(Boolean).length;
  let streak=0;for(let i=n-1;i>=0;i--){const ex=new Date(t);ex.setDate(ex.getDate()-(n-1-i));if(D[i].d==ex.toISOString().slice(0,10)||(i==n-1&&streak==0))streak++;else break}
  const a=D[n-2],b=D[n-1];const dx=a&&b?b.x-a.x:0,dm=a&&b?b.m-a.m:0;const W=D.reduce((s,z)=>s+z.w,0),L=D.reduce((s,z)=>s+z.lo,0);
  const lv=b?.l||S.f.lv,eta=lv&&dx>0?Math.ceil(toNext(lv)/dx):null;
- kpis('kEvo',[["Dias registrados",n],["Sequência",streak,'dias seguidos'],["XP no último dia",dx,a?'':'precisa de 2 registros'],["Δ moedas",dm,'último dia'],["Vitória acumulada",W+L?W/(W+L)*100:'—',`${W}V / ${L}D`,1],["Próximo nível em",eta??'—','dias no ritmo atual'],["Checklist",c+'/'+CHK.length,'hoje']])}
+ kpis('kEvo',[["Dias registrados",n],["Sequência",streak,'dias seguidos'],["XP no último dia",dx,a?'':'precisa de 2 registros'],["Δ dinheiro",dm,'último dia'],["Vitória acumulada",W+L?W/(W+L)*100:'—',`${W}V / ${L}D`,1],["Próximo nível em",eta??'—','dias no ritmo atual'],["Checklist",c+'/'+CHK.length,'hoje']])}
 function drawEvo(){const cv=$('cvEvo'),x=cv.getContext('2d'),W=cv.clientWidth,H=240;cv.width=W*2;cv.height=H*2;x.scale(2,2);x.clearRect(0,0,W,H);const k=$('eSer').value;
  const v=S.days.map(z=>k=='wr'?(z.w+z.lo?z.w/(z.w+z.lo)*100:0):z[k]);if(v.length<2){x.fillStyle='#8a7f75';x.font='13px Inter';x.fillText('Registre ao menos 2 dias para ver a curva.',16,H/2);return}
  const mn=Math.min(...v),mx=Math.max(...v)||1,px=i=>30+i*(W-50)/(v.length-1),py=y=>H-24-(y-mn)/((mx-mn)||1)*(H-50);
@@ -171,8 +167,8 @@ $('impF').onchange=e=>{const r=new FileReader();r.onload=()=>{try{S=JSON.parse(r
 function calcMis(){const lv=S.f.lv||1,beb=Math.min(10,N($('mBeb').value)),fo=$('mFoc').value,ve=+$('mVei').value,tr=Math.min(24,N($('mTr').value));
  const en=144+beb*20,eff=en/(1-ve),xpE=xpPerEn(lv)*xpBonus(lv)/1.0,fx=fo=='x'?1.25:fo=='d'?.75:1,fm=fo=='d'?1.25:fo=='x'?.75:1;
  const xp=eff*xpE*fx,mo=eff*235*fm+tr*1000,days=toNext(lv)/xp;
- kpis('kMis',[["Energia útil/dia",eff,beb?`144 + ${beb*20} de bebidas${ve?' + veículo':''}`:'só recarga'],["XP por energia",xpE,'nível '+lv,1],["XP/dia",xp],["Moedas/dia",mo,`missões${tr?' + proteção':''}`],["Pontos/dia comprados",Math.floor(mo/1500),'moedas ÷ 1.500'],["Dias p/ subir",days,'ritmo do plano',1],["Ouro gasto/dia",beb*125,'bebidas']]);S.misDone=1;save()}
-setupDrop('drop4','f4','pg4','im4',(o,t)=>{if(!t){return}const nums=[...String(t).matchAll(/(\d[\d.]*)\s*(xp|\$|energia|min)/gi)].map(m=>m[0]);$('misOut').innerHTML=nums.length?`Valores lidos: ${nums.join(' · ')}<br>Regra do guia: para fortalecer a conta antes de subir, escolha a de mais <b>moedas por XP</b>; para subir rápido, a de mais <b>XP por energia</b>.`:'Não li valores. Compare manualmente: $/energia, XP/energia, tempo (1 min por energia) e itens.'});
+ kpis('kMis',[["Energia útil/dia",eff,beb?`144 + ${beb*20} de bebidas${ve?' + veículo':''}`:'só recarga'],["XP por energia",xpE,'nível '+lv,1],["XP/dia",xp],["Dinheiro/dia",mo,`missões${tr?' + proteção':''}`],["Pontos/dia comprados",Math.floor(mo/1500),'dinheiro ÷ 1.500'],["Dias p/ subir",days,'ritmo do plano',1],["Ouro gasto/dia",beb*125,'bebidas']]);S.misDone=1;save()}
+
 
 // ================= BI =================
 function renderBI(){const f=S.f,lv=f.lv||1,c=CL[S.cls];
@@ -192,9 +188,9 @@ function renderBI(){const f=S.f,lv=f.lv||1,c=CL[S.cls];
  if(!f.lv)add('📋','Preencha a ficha para eu cruzar seus números com a economia do jogo.');
  else{
   const pts=N(f.free)+Math.floor(Math.max(0,N(f.coins)-N(f.reserve))/1500);
-  if(pts>0)add('💰',`Você tem <b>${pts} pontos</b> parados entre grátis e moedas. Ponto parado não ganha duelo: distribua no módulo Pontos.`);
+  if(pts>0)add('💰',`Você tem <b>${pts} pontos</b> parados entre grátis e dinheiro. Ponto parado não ganha duelo: distribua no módulo Pontos.`);
   const sum=(f.str||0)+(f.phy||0)+(f.luck||0)+(f.tough||0),exp=3*lv;
-  if(sum)add('📈',`Você tem <b>${fmt(sum/lv,1)} pontos por nível</b>. Só com os grátis seriam 3. ${sum/lv<6?'Está perto do mínimo: priorize moedas para comprar pontos.':'Bom ritmo de compra; o próximo salto vem de equipamento.'}`);
+  if(sum)add('📈',`Você tem <b>${fmt(sum/lv,1)} pontos por nível</b>. Só com os grátis seriam 3. ${sum/lv<6?'Está perto do mínimo: priorize dinheiro para comprar pontos.':'Bom ritmo de compra; o próximo salto vem de equipamento.'}`);
   if(f.crit!=null&&f.crit>=49)add('🎯','Seu crítico base está no teto de 50%. Sorte extra só vale por bônus de item; teste Força ou Físico.');
   if(f.res!=null&&f.res>=39)add('🛡️','Resistência a críticos no teto de 40%. Pare de pôr Tenacidade.');
   if(f.luck&&f.crit==null){}
@@ -202,7 +198,7 @@ function renderBI(){const f=S.f,lv=f.lv||1,c=CL[S.cls];
   if(lv>=35)add('⚠️','A partir do nível 35, vencer alguém 10+ níveis abaixo não paga dinheiro. Escolha rivais próximos.');
   if(f.honor!=null)add('🎖️',`Honra ${fmt(f.honor)}: cai 2% por dia (≈ ${fmt(f.honor*.02)}). Vencer quem está acima no ranking de honra paga 6% da honra dele.`);
   if(lv<30)add('🚀','Até o nível 30 você recebe 115% de XP. Subir agora rende mais; depois cai para 110%.');
-  if(lv>=10)add('⏱️','Missão na hora custa 125 ouro e não dá recurso extra. Gaste ouro em bebida (energia = XP + moedas).');
+  if(lv>=10)add('⏱️','Missão na hora custa 125 ouro e não dá recurso extra. Gaste ouro em bebida (energia = XP + dinheiro).');
   const g=GRID.find(x=>x[1]>lv);if(g&&g[1]-lv<=4)add('🔲',`A grade ${g[0]} chega de graça no nível ${g[1]}. Comprar antes custa 750 ouro: só vale se um item decisivo não cabe.`);
   add('📅','O dia vira às 21h de Brasília: calendário, roleta, limites de duelo e queda de honra. Faça o checklist antes disso.');
   add('🎟️','Passe: cerca de 750 pontos de missão por pacote (dias 1, 8, 15 e 22). Duelos e energia gasta contam para ele.');
@@ -217,7 +213,7 @@ Classe e nível = ${S.cls||'?'} ${f.lv||'?'}
 Objetivo = ${f.goal||'?'}
 Força | Físico | Sorte | Tenacidade = ${[f.str,f.phy,f.luck,f.tough].map(v=>v??'?').join(' | ')}
 Dano | Vida | Crítico % | Resistência % = ${[f.dmg,f.hp,f.crit,f.res].map(v=>v??'?').join(' | ')}
-Moedas | Pontos grátis = ${f.coins??'?'} | ${f.free??'?'}
+Dinheiro | Pontos grátis = ${f.coins??'?'} | ${f.free??'?'}
 Ouro | Energia | Reserva = ${f.gold??'?'} | ${f.energy??'?'} | ${f.reserve||0}
 Honra = ${f.honor??'?'}
 Itens e bônus = ${f.items||'—'}
@@ -228,7 +224,6 @@ Pendências = conferir valores previstos na ficha real do jogo.`}
 function copyRes(){navigator.clipboard.writeText($('resTxt').value);toast('Resumo copiado')}
 
 // ================= INIT =================
-renderCls();hdr();go(S.last||(S.cls?'ficha':'classe'));
 
 // ===== despacho sem script inline (compatível com CSP script-src self) =====
 function resetAll(){if(confirm("Apagar todos os dados deste navegador?")){localStorage.removeItem("bgg");location.reload()}}
@@ -237,3 +232,88 @@ function setChk(t,i,el){S.chk[t][i]=el.checked;save();renderEvoK()}
 function dispatch(ev){return e=>{const el=e.target.closest("[data-on"+ev+"]");if(!el)return;const m=el.getAttribute("data-on"+ev).match(/^(\w+)\((.*)\)$/);if(!m||typeof window[m[1]]!="function")return;
  const args=m[2]?m[2].split(",").map(a=>a.trim().replace(/^'|'$/g,"")).map(a=>/^\d+$/.test(a)?+a:a):[];window[m[1]](...args,...(m[1]=="setChk"?[el]:[]))}}
 document.addEventListener("click",dispatch("click"));document.addEventListener("change",dispatch("change"));
+
+// ================= API DE PERSONAGENS =================
+const API=location.hostname.endsWith('badgamegangster.com')?'':'https://badgamegangster.com';
+const PROFILE='https://jogar.badgamegangster.com/perfil?lang=pt&nome=';
+const CLSID={1:'Atacador',2:'Tático',3:'Vilão'};
+const QUAL={COMMON:['Comum','--t-cash'],UNCOMMON:['Ouro','--t-gold'],RARE:['Ouro','--t-gold'],EPIC:['Épico','--t-epic'],LEGENDARY:['Lendário','--t-leg'],UNIQUE:['Único','--t-uni']};
+const SLOT={VEHICLE:'Veículo',HOUSE:'Casa',PET:'Animal',LUXURY:'Luxo',BODYGUARD:'Guarda-costas',ACCESSORY:'Acessório',TATTOO:'Tatuagem',LUCKY_CHARM:'Amuleto'};
+const SUB={PISTOL:'Pistola',SMG:'Submetralhadora',SHOTGUN:'Espingarda',RIFLE:'Fuzil de assalto',SNIPER:'Espingarda sniper',SURPRISE:'Início da luta',AMMUNITION:'Munição',FOOD:'Comida',SKILL:'Habilidade',ACCESSORY:'Acessório'};
+const ATK=['attack','endurance','luck','toughness'],AL={attack:'Força',endurance:'Físico',luck:'Sorte',toughness:'Tenacidade'};
+const pc=v=>(v>0?'+':'')+fmt(v*100,0)+'%';
+function effTxt(e){if(e.id==36)return `${pc(e.a)} dano vs ${CLSID[e.b]||'classe '+e.b}`;if(e.id==14)return `tira ${fmt(e.a*100)}% da vida máx. no início`;if(e.id==7)return `${pc(e.a)} precisão`;return `efeito ${e.id}: ${pc(e.a)}${e.b!=null&&e.b<1?' a '+pc(e.b):''}`}
+function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+
+function mapPlayer(p){
+ const items=[...(p.grid?.items||[]),...(p.equipped||[])].filter(i=>i.active!==false);
+ const flat={attack:0,endurance:0,luck:0,toughness:0},pct={attack:0,endurance:0,luck:0,toughness:0};
+ items.forEach(i=>ATK.forEach(k=>{if(i.type=='CONSUMABLE')pct[k]+=i.percent?.[k]||0;else{flat[k]+=i.bonus?.[k]||0;pct[k]+=i.percent?.[k]||0}}));
+ const tot=p.attributes||{},base={};ATK.forEach(k=>base[k]=Math.max(0,Math.round((tot[k]||0)/(1+pct[k]/100)-flat[k])));
+ const weapon=items.filter(i=>i.type=='WEAPON').sort((a,b)=>(b.damageMax||0)-(a.damageMax||0))[0];
+ const s=p.sheet||{};
+ return {name:p.name,cls:CLSID[p.class],lv:p.level,honor:p.honor,rank:p.rank,family:p.family?.name||p.family||null,
+  str:tot.attack,phy:tot.endurance,luck:tot.luck,tough:tot.toughness,base,flat,pct,
+  dmg:s.damage,hp:s.health,crit:+(s.critical??s.criticalPercent??0).toFixed(2),res:+(s.resistance??s.resistancePercent??0).toFixed(2),hit:s.hitChance,
+  weapon:weapon?{n:weapon.name,t:SUB[weapon.subtype]||weapon.subtype,min:weapon.damageMin,max:weapon.damageMax,q:weapon.quality}:null,
+  grid:p.grid?`${p.grid.columns}×${p.grid.rows}`:null,
+  gear:(p.equipped||[]).filter(i=>i.place!='food'&&i.subtype!='FOOD').map(i=>({slot:SLOT[i.gearSlot]||i.gearSlot,n:i.name,q:i.quality,l:i.level,b:i.bonus,p:i.percent})),
+  food:(p.equipped||[]).filter(i=>i.place=='food'||i.subtype=='FOOD').map(i=>({n:i.name,q:i.quality,p:i.percent})),
+  combat:(p.grid?.items||[]).map(i=>({t:i.type,sub:SUB[i.subtype]||i.subtype,n:i.name,q:i.quality,l:i.level,amt:i.amount,b:i.bonus,p:i.percent,fx:(i.effects||[]).map(effTxt),dmg:i.damageMin?`${i.damageMin}–${i.damageMax}`:null})),
+  duels:p.duels?{won:p.duels.won,total:p.duels.total,recent:(p.duels.recent||[]).map(d=>({n:d.opponent?.name,l:d.opponent?.level,c:CLSID[d.opponent?.class],atk:d.attacker,won:d.won,turns:d.turns,at:d.at}))}:null,
+  fetched:new Date().toISOString()}}
+
+async function apiGet(path){const r=await fetch(API+path,{headers:{Accept:'application/json'}});if(!r.ok)throw Object.assign(new Error('HTTP '+r.status),{status:r.status});return r.json()}
+// sugestões enquanto digita
+['me','ref','rv'].forEach(w=>{let t;const el=$(w+'Name');if(!el)return;el.addEventListener('input',()=>{clearTimeout(t);const q=el.value.trim();if(q.length<3)return;t=setTimeout(async()=>{try{const l=await apiGet('/api/players?q='+encodeURIComponent(q));$(w+'Dl').innerHTML=(l.players||[]).map(p=>`<option value="${esc(p.name)}">Nív. ${p.level} · ${CLSID[p.class]||''}</option>`).join('')}catch{}},350)});el.addEventListener('keydown',e=>{if(e.key=='Enter')loadPlayer(w)})});
+
+async function loadPlayer(w){const name=$(w+'Name').value.trim();if(!name)return;const msg=$(w+'Msg');msg.textContent='Buscando…';$(w+'Paste').hidden=true;
+ try{let p;try{p=await apiGet('/api/player?name='+encodeURIComponent(name))}catch(e){if(e.status==404){const l=await apiGet('/api/players?q='+encodeURIComponent(name));const c=(l.players||[])[0];if(!c){msg.textContent='Nenhum personagem com esse nome.';return}p=await apiGet('/api/player?name='+encodeURIComponent(c.name))}else throw e}
+  applyPlayer(w,p)}
+ catch(e){if(e.status){msg.textContent='Erro ao consultar: '+e.message;return}
+  msg.textContent='Sem acesso direto à API daqui.';$(w+'Link').href=API+'/api/player?name='+encodeURIComponent(name);$(w+'Paste').hidden=false}}
+function usePaste(w){try{applyPlayer(w,JSON.parse($(w+'Json').value))}catch{toast('Texto inválido')}}
+function applyPlayer(w,p){const m=mapPlayer(p);$(w+'Msg').textContent=`${m.name} carregado: nível ${m.lv}, ${m.cls}. Atualizado agora.`;$(w+'Paste').hidden=true;
+ if(w=='me'){const keep={coins:S.f.coins,gold:S.f.gold,free:S.f.free,energy:S.f.energy,reserve:S.f.reserve,goal:S.f.goal};S.f=Object.assign(m,keep);S.cls=m.cls;
+  // evolução automática: registra o dia com o que veio da API
+  const d=today(),o=S.days.find(z=>z.d==d)||{d,x:0,m:S.f.coins||0,o:S.f.gold||0,w:0,lo:0};o.l=m.lv;o.h=m.honor;
+  if(m.duels){const prev=S.lastDuels||{won:m.duels.won,total:m.duels.total};const dw=m.duels.won-prev.won,dt=m.duels.total-prev.total;if(dt>0){o.w=(o.w||0)+dw;o.lo=(o.lo||0)+(dt-dw)}S.lastDuels={won:m.duels.won,total:m.duels.total}}
+  if(!S.days.includes(o))S.days.push(o);S.days.sort((a,b)=>a.d<b.d?-1:1);save();renderCls();renderFicha()}
+ else if(w=='ref'){S.ref=m;save();renderRef()}
+ else{S.rvFull=m;const h=(S.f.duels?.recent||[]).filter(d=>d.n==m.name);S.rv={n:m.name,c:m.cls,l:m.lv,d:m.dmg,v:m.hp,cr:m.crit,r:m.res,i:+$('rvI').value||50,w:h.filter(d=>d.won).length,t:h.length};save();prefillRv();$('rvMsg').textContent+=h.length?` Vocês se enfrentaram ${h.length}× nos duelos recentes.`:''}}
+
+function qTag(q){const x=QUAL[q]||[q,'--t-cash'];return `<span class="pill" style="background:var(${x[1]});color:#fff">${x[0]}</span>`}
+function bTxt(b,p){const a=[];ATK.forEach(k=>{if(b?.[k])a.push(`${AL[k]} +${b[k]}`);if(p?.[k])a.push(`${AL[k]} ${p[k]>0?'+':''}${p[k]}%`)});return a.join(' · ')||'—'}
+function itemsHTML(m){if(!m?.gear)return '—';return `<p class="sm" style="color:var(--ink)">Grade ${m.grid||'—'} · arma ativa: <b>${esc(m.weapon?.n||'punhos')}</b> ${m.weapon?`(${m.weapon.t}, ${m.weapon.min}–${m.weapon.max})`:''}</p>
+ <table><tr><th>Espaço</th><th>Item</th><th>Raridade</th><th class="r">Nív.</th><th>Bônus</th></tr>${m.gear.map(g=>`<tr><td>${g.slot}</td><td>${esc(g.n)}</td><td>${qTag(g.q)}</td><td class="r">${g.l}</td><td>${bTxt(g.b,g.p)}</td></tr>`).join('')}</table>
+ <h3 class="bb" style="color:var(--ink);font-size:18px;margin:14px 0 4px">Comidas ativas (${m.food?.length||0}/3)</h3>${m.food?.length?`<table><tr><th>Comida</th><th>Raridade</th><th>Efeito</th></tr>${m.food.map(c=>`<tr><td>${esc(c.n)}</td><td>${qTag(c.q)}</td><td>${bTxt(null,c.p)}</td></tr>`).join('')}</table>`:'<p class="sm" style="color:var(--mu)">Nenhuma comida ativa: até 3 lugares livres.</p>'}
+ <h3 class="bb" style="color:var(--ink);font-size:18px;margin:14px 0 4px">Grade de combate</h3>
+ <table><tr><th>Tipo</th><th>Item</th><th>Raridade</th><th class="r">Qtd.</th><th>Efeito</th></tr>${m.combat.map(c=>`<tr><td>${c.sub}</td><td>${esc(c.n)}</td><td>${qTag(c.q)}</td><td class="r">${c.amt>1?fmt(c.amt):''}</td><td>${[c.dmg&&('dano '+c.dmg),bTxt(c.b,c.p)!='—'?bTxt(c.b,c.p):'',...c.fx].filter(Boolean).join(' · ')||'—'}</td></tr>`).join('')}</table>
+ <p class="sm" style="margin-top:6px;color:var(--mu)">Atributos base (sem itens e comida): ${ATK.map(k=>`${AL[k]} ${fmt(m.base[k])}`).join(' · ')}. Itens somam ${ATK.map(k=>`+${m.flat[k]}`).join('/')}; comida ${ATK.map(k=>`+${m.pct[k]}%`).join('/')}.</p>`}
+const frame=n=>!n?'—':API!==''?`<p class="sm" style="color:var(--ink)">O perfil ilustrado do jogo só abre dentro de badgamegangster.com.</p><div class="row"><a class="btn" target="_blank" href="${PROFILE+encodeURIComponent(n)}">Abrir perfil de ${esc(n)}</a></div>`:`<iframe src="${PROFILE+encodeURIComponent(n)}" style="width:100%;height:520px;border:0;border-radius:6px;background:#0b0d10" loading="lazy" title="Perfil de ${esc(n)}"></iframe>`;
+
+window.renderFicha=function(){const f=S.f,c=CL[S.cls]||{};['coins','gold','free','energy','reserve'].forEach(k=>$('ff_'+k).value=f[k]??'');$('ff_goal').value=f.goal||'duelos';if(f.name)$('meName').value=f.name;
+ const pts=f.lv?(N(f.free)+Math.floor(Math.max(0,N(f.coins)-N(f.reserve))/1500)):null;
+ kpis('kFicha',[["Vida",f.hp||'—',f.lv?'do jogo':''],["Dano",f.dmg||'—',f.weapon?f.weapon.n:''],["Crítico",f.crit??'—','chance de golpe crítico',1],["Resist. crítico",f.res??'—','',1],["Precisão",f.hit??'—','%'],["Duelos vencidos",f.duels?f.duels.won/f.duels.total*100:'—',f.duels?`${f.duels.won}/${f.duels.total}`:'',1],["Pontos a distribuir",pts??'—',f.coins==null?'informe o dinheiro':'grátis + dinheiro÷1.500']]);
+ const g=GRID.filter(x=>x[1]<=(f.lv||0)).pop()||GRID[0],gn=GRID.find(x=>x[1]>(f.lv||0));
+ $('sheetView').innerHTML=`<div class="ava">${c.ico||'🕴️'}<span class="lv">NÍV. ${f.lv||'?'}</span></div><div><h3 style="font-size:30px">${esc(f.name||'Seu personagem')} <span class="sm">${S.cls||''} · ${c.tag||''}</span></h3>
+ <div class="attr" style="margin:10px 0">${[['Força de ataque','str','attack'],['Físico','phy','endurance'],['Sorte','luck','luck'],['Tenacidade','tough','toughness']].map(a=>`<div class="at"><span>${a[0]}${f.base?` <small style="font-weight:400">base ${fmt(f.base[a[2]])}</small>`:''}</span><b>${f[a[1]]!=null?fmt(f[a[1]]):'—'}</b></div>`).join('')}
+ ${[['Dano','dmg'],['Vida','hp'],['Crítico','crit','%'],['Resistência','res','%']].map(a=>`<div class="at d"><span>${a[0]}</span><b>${f[a[1]]!=null?fmt(f[a[1]],a[2]?1:0)+(a[2]||''):'—'}</b></div>`).join('')}</div>
+ <p class="sm">💰 ${f.coins!=null?fmt(f.coins):'—'} $ · 🥇 ${f.gold!=null?fmt(f.gold):'—'} ouro · ⚡ ${f.energy??'—'}/200 · 🎖️ honra ${f.honor!=null?fmt(f.honor):'—'}${f.rank?` (#${f.rank})`:''}${f.family?' · família '+esc(f.family):''} · Grade ${f.grid||g[0]}${gn?` (próxima ${gn[0]} no nível ${gn[1]})`:''}</p>
+ ${f.fetched?`<p class="sm" style="color:var(--mu)">Dados do jogo de ${new Date(f.fetched).toLocaleString('pt-BR')}. <a href="#" data-onclick="loadPlayer('me')">Atualizar</a></p>`:''}</div>`;
+ $('meItems').innerHTML=itemsHTML(f);const fr=$('meFrame');if(f.name&&fr.dataset.n!=f.name){fr.innerHTML=frame(f.name);fr.dataset.n=f.name}}
+window.saveFicha=function(){['coins','gold','free','energy','reserve'].forEach(k=>{const v=$('ff_'+k).value;S.f[k]=v===''?null:N(v)});S.f.goal=$('ff_goal').value;
+ const d=today(),o=S.days.find(z=>z.d==d);if(o){o.m=S.f.coins||o.m;o.o=S.f.gold||o.o}save();renderFicha();toast('Salvo')}
+window.renderRef=function(){if(S.ref.name)$('refName').value=S.ref.name;compareRef();const r=S.ref,f=S.f;
+ const fr=$('refFrame');if(r.name&&fr.dataset.n!=r.name){fr.innerHTML=frame(r.name);fr.dataset.n=r.name}
+ if(!r.gear){$('refItems').innerHTML='—';return}
+ const slots=[...new Set([...(f.gear||[]),...r.gear].map(g=>g.slot))];const sum=b=>ATK.reduce((s,k)=>s+(b?.[k]||0),0);
+ $('refItems').innerHTML=`<table><tr><th>Espaço</th><th>Você</th><th class="r">Soma</th><th>${esc(r.name)}</th><th class="r">Soma</th></tr>${slots.map(s=>{const a=(f.gear||[]).find(g=>g.slot==s),b=r.gear.find(g=>g.slot==s);const d=sum(b?.b)-sum(a?.b);return `<tr class="${d>0?'':'best'}"><td>${s}</td><td>${a?esc(a.n)+' '+qTag(a.q):'—'}</td><td class="r">${a?sum(a.b):0}</td><td>${b?esc(b.n)+' '+qTag(b.q):'—'}</td><td class="r">${b?sum(b.b):0} ${d>0?`<span class="pill dn">+${d}</span>`:''}</td></tr>`}).join('')}</table>
+ <p class="sm" style="color:var(--mu);margin-top:6px">Arma dele: ${esc(r.weapon?.n||'—')} ${r.weapon?`(${r.weapon.t}, ${r.weapon.min}–${r.weapon.max})`:''} · sua: ${esc(f.weapon?.n||'—')}. Linhas sem destaque são os espaços onde o item dele soma mais atributos.</p><p class="sm" style="color:var(--ink)">Comidas dele: ${(r.food||[]).map(c=>esc(c.n)+' ('+bTxt(null,c.p)+')').join(', ')||'nenhuma'} · suas: ${(f.food||[]).map(c=>esc(c.n)).join(', ')||'nenhuma'}.</p>`}
+// a comparação de proporção usa os atributos base dos dois
+const _cmpOrig=window.compareRef;window.compareRef=function(){const f0=S.f,r0=S.ref;const b=o=>o.base?{...o,str:o.base.attack,phy:o.base.endurance,luck:o.base.luck,tough:o.base.toughness}:o;S.f=b(f0);S.ref=b(r0);try{_cmpOrig()}finally{S.f=f0;S.ref=r0}}
+window.saveRef=function(){loadPlayer('ref')};
+const _prefRv=window.prefillRv;window.prefillRv=function(){_prefRv();if(S.rv.n)$('rvName').value=S.rv.n};
+
+// ================= INIT =================
+renderCls();hdr();go(S.last||(S.cls?'ficha':'classe'));

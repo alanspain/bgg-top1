@@ -143,50 +143,60 @@ a{color:#fff}
 <section class="mod" id="m-ficha">
   <div class="crumb">Wiki · Acompanhamento</div>
   <h2>2 • Sua ficha</h2>
-  <p class="lead">Envie um print da ficha: o leitor tenta reconhecer os números. Depois confira e corrija os campos. Nunca peça nem informe senha.</p>
-  <div class="kpis" id="kFicha"></div>
-  <div class="grid2">
-    <div class="card"><h3>Print da ficha</h3>
-      <div class="drop" id="drop1" data-onclick="clickEl('f1')">📸 Arraste o print aqui ou clique<br><span class="sm">PNG ou JPG • leitura feita no seu navegador</span><div class="prog" id="pg1"><span></span></div><div id="im1"></div></div>
-      <input type="file" id="f1" accept="image/*" hidden>
-      <p class="sm" id="ocr1" style="margin-top:8px"></p>
-    </div>
-    <div class="card"><h3>Campos</h3>
-      <div class="grid2" id="fForm"></div>
-      <div class="row"><button class="btn" data-onclick="saveFicha()">Salvar ficha</button><span class="sm" id="fState"></span></div>
-    </div>
+  <p class="lead">Digite o nome do seu personagem: atributos, itens equipados, bônus de cada um, comidas ativas e duelos vêm direto do jogo. Você só informa o que o perfil público não mostra.</p>
+  <div class="card"><h3>Buscar seu personagem</h3>
+    <div class="row" style="margin-top:0"><input id="meName" placeholder="Nome do personagem no jogo" list="meDl" autocomplete="off" style="flex:1;min-width:200px"><datalist id="meDl"></datalist><button class="btn" data-onclick="loadPlayer('me')">Buscar</button></div>
+    <p class="sm" id="meMsg" style="margin-top:8px"></p>
+    <div id="mePaste" hidden><p class="sm">Este endereço ainda não tem permissão para consultar a API do jogo. Abra <a id="meLink" target="_blank">a ficha em JSON</a>, copie todo o texto e cole abaixo.</p><textarea id="meJson" rows="4"></textarea><div class="row"><button class="btn gh" data-onclick="usePaste('me')">Usar estes dados</button></div></div>
   </div>
+  <div class="kpis" id="kFicha"></div>
   <div class="sheet" id="sheetView"></div>
+  <div class="grid2" style="margin-top:16px">
+    <div class="card"><h3>Só o que o jogo não mostra</h3>
+      <div class="grid2">
+        <div><label>Dinheiro ($)</label><input id="ff_coins" type="number"></div>
+        <div><label>Ouro</label><input id="ff_gold" type="number"></div>
+        <div><label>Pontos grátis</label><input id="ff_free" type="number"></div>
+        <div><label>Energia</label><input id="ff_energy" type="number"></div>
+        <div><label>Reserva de dinheiro</label><input id="ff_reserve" type="number"></div>
+        <div><label>Objetivo</label><select id="ff_goal"><option>duelos</option><option>evolução</option><option>ranking</option><option>equilíbrio</option></select></div>
+      </div>
+      <div class="row"><button class="btn" data-onclick="saveFicha()">Salvar</button><span class="sm" id="fState"></span></div>
+    </div>
+    <div class="card"><h3>Perfil no jogo</h3><div id="meFrame" class="sm">Busque o personagem para ver o perfil.</div></div>
+  </div>
+  <div class="card"><h3>Equipamento, grade e bônus</h3><div id="meItems" class="sm">—</div></div>
 </section>
 
 <!-- 3 REFERENCIA -->
 <section class="mod" id="m-ref">
   <div class="crumb">Wiki · Acompanhamento</div>
   <h2>3 • Personagem de referência</h2>
-  <p class="lead">Compare sua ficha com alguém que você quer alcançar (de preferência da mesma classe). Mande o print dele ou digite os números.</p>
+  <p class="lead">Busque quem você quer alcançar, de preferência da mesma classe. A comparação usa os atributos base, sem itens e comida, e mostra item por item.</p>
+  <div class="card"><h3>Buscar referência</h3>
+    <div class="row" style="margin-top:0"><input id="refName" placeholder="Nome do personagem no jogo" list="refDl" autocomplete="off" style="flex:1;min-width:200px"><datalist id="refDl"></datalist><button class="btn" data-onclick="loadPlayer('ref')">Buscar</button></div>
+    <p class="sm" id="refMsg" style="margin-top:8px"></p>
+    <div id="refPaste" hidden><p class="sm">Este endereço ainda não tem permissão para consultar a API do jogo. Abra <a id="refLink" target="_blank">a ficha em JSON</a>, copie todo o texto e cole abaixo.</p><textarea id="refJson" rows="4"></textarea><div class="row"><button class="btn gh" data-onclick="usePaste('ref')">Usar estes dados</button></div></div>
+  </div>
   <div class="kpis" id="kRef"></div>
   <div class="grid2">
-    <div class="card"><h3>Ficha do referência</h3>
-      <div class="drop" id="drop2" data-onclick="clickEl('f2')">📸 Print do personagem de referência<div class="prog" id="pg2"><span></span></div><div id="im2"></div></div>
-      <input type="file" id="f2" accept="image/*" hidden>
-      <div class="grid2" id="rForm"></div>
-      <div class="row"><button class="btn" data-onclick="saveRef()">Comparar</button></div>
-    </div>
-    <div class="card"><h3>Proporção dos atributos</h3><canvas id="cvRef" height="260"></canvas><div id="refOut"></div></div>
+    <div class="card"><h3>Proporção dos atributos base</h3><canvas id="cvRef" height="260"></canvas><div id="refOut"></div></div>
+    <div class="card"><h3>Perfil no jogo</h3><div id="refFrame" class="sm">—</div></div>
   </div>
+  <div class="card"><h3>Equipamento lado a lado</h3><div id="refItems" class="sm">—</div></div>
 </section>
 
 <!-- 4 PONTOS -->
 <section class="mod" id="m-pontos">
   <div class="crumb">Wiki · Acompanhamento</div>
-  <h2>4 • Moedas e pontos</h2>
-  <p class="lead">3 pontos grátis por nível e 1.500 $ por ponto comprado, em qualquer nível. Ouro e moedas ficam separados.</p>
+  <h2>4 • Dinheiro e pontos</h2>
+  <p class="lead">3 pontos grátis por nível e 1.500 $ por ponto comprado, em qualquer nível. Ouro e dinheiro ficam separados.</p>
   <div class="kpis" id="kPts"></div>
   <div class="grid2">
     <div class="card"><h3>Orçamento</h3>
       <div class="grid2">
         <div><label>Pontos grátis</label><input type="number" id="pFree"></div>
-        <div><label>Moedas ($)</label><input type="number" id="pCoins"></div>
+        <div><label>Dinheiro ($)</label><input type="number" id="pCoins"></div>
         <div><label>Reserva desejada ($)</label><input type="number" id="pRes" value="0"></div>
         <div><label>Custo por ponto ($)</label><input type="number" id="pCost" value="1500"></div>
       </div>
@@ -227,8 +237,7 @@ a{color:#fff}
   <p class="lead">Estimativa simplificada do guia (iniciativa igual, acerto 100% antes da esquiva, crítico 2×). Para decisões finas, confirme no <a href="https://badgamegangster.com/wiki/pt/calculators/duel/" target="_blank">simulador oficial</a>.</p>
   <div class="grid2">
     <div class="card"><h3>Rival</h3>
-      <div class="drop" id="drop3" data-onclick="clickEl('f3')">📸 Print da ficha do rival<div class="prog" id="pg3"><span></span></div><div id="im3"></div></div>
-      <input type="file" id="f3" accept="image/*" hidden>
+      <div class="row" style="margin-top:0"><input id="rvName" placeholder="Nome do rival no jogo" list="rvDl" autocomplete="off" style="flex:1"><datalist id="rvDl"></datalist><button class="btn" data-onclick="loadPlayer('rv')">Buscar</button></div><p class="sm" id="rvMsg" style="margin-top:6px"></p><div id="rvPaste" hidden><p class="sm">Sem permissão de API neste endereço. Abra <a id="rvLink" target="_blank">a ficha em JSON</a>, copie e cole:</p><textarea id="rvJson" rows="3"></textarea><div class="row"><button class="btn gh" data-onclick="usePaste('rv')">Usar</button></div></div>
       <div class="grid2">
         <div><label>Nome</label><input id="rvN"></div>
         <div><label>Classe</label><select id="rvC"><option>Tático</option><option>Vilão</option><option>Atacador</option></select></div>
@@ -262,7 +271,7 @@ a{color:#fff}
         <div><label>Data</label><input type="date" id="eD"></div>
         <div><label>Nível</label><input type="number" id="eL"></div>
         <div><label>XP total</label><input type="number" id="eX"></div>
-        <div><label>Moedas ($)</label><input type="number" id="eM"></div>
+        <div><label>Dinheiro ($)</label><input type="number" id="eM"></div>
         <div><label>Ouro</label><input type="number" id="eO"></div>
         <div><label>Honra</label><input type="number" id="eH"></div>
         <div><label>Duelos vencidos hoje</label><input type="number" id="eW"></div>
@@ -271,7 +280,7 @@ a{color:#fff}
       <div class="row"><button class="btn" data-onclick="addDay()">Registrar dia</button><button class="btn gh" data-onclick="exportJSON()">Exportar</button><button class="btn gh" data-onclick="clickEl('impF')">Importar</button><input type="file" id="impF" hidden accept=".json"></div>
     </div>
     <div class="card"><h3>Curva</h3>
-      <select id="eSer" data-onchange="drawEvo()"><option value="x">XP total</option><option value="m">Moedas</option><option value="h">Honra</option><option value="l">Nível</option><option value="wr">Taxa de vitória</option></select>
+      <select id="eSer" data-onchange="drawEvo()"><option value="x">XP total</option><option value="m">Dinheiro</option><option value="h">Honra</option><option value="l">Nível</option><option value="wr">Taxa de vitória</option></select>
       <canvas id="cvEvo" height="240" style="margin-top:10px"></canvas>
     </div>
   </div>
@@ -304,10 +313,7 @@ a{color:#fff}
       </tbody></table><p class="sm" style="margin-top:6px">Exemplo da wiki no nível 20+. Perder a luta final da missão gasta energia sem pagar.</p>
     </div>
   </div>
-  <div class="card"><h3>Analisar print de missões</h3>
-    <div class="drop" id="drop4" data-onclick="clickEl('f4')">📸 Print das 3 missões disponíveis<div class="prog" id="pg4"><span></span></div><div id="im4"></div></div>
-    <input type="file" id="f4" accept="image/*" hidden><div id="misOut" class="sm" style="margin-top:8px"></div>
-  </div>
+  
 </section>
 
 <!-- 9 BI -->
@@ -318,7 +324,7 @@ a{color:#fff}
   <div class="kpis" id="kBi"></div>
   <div class="card"><h3>Diagnóstico personalizado</h3><div id="biIns"></div></div>
   <div class="grid2">
-    <div class="card"><h3>Fontes de moedas por dia</h3><canvas id="cvBi" height="240"></canvas><p class="sm" id="biSrc"></p></div>
+    <div class="card"><h3>Fontes de dinheiro por dia</h3><canvas id="cvBi" height="240"></canvas><p class="sm" id="biSrc"></p></div>
     <div class="card"><h3>Onde gastar ouro (retorno)</h3><div id="biGold"></div></div>
   </div>
   <div class="card"><h3>Economia do jogo • o que a wiki mostra</h3>
@@ -344,7 +350,6 @@ a{color:#fff}
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
 <script src="app.js" defer></script>
 </body>
 </html>
