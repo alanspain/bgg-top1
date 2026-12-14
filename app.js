@@ -111,11 +111,11 @@ function rate(who, f, days = 14) {
 const histDays = who => { const a = snaps(who); return a.length < 2 ? 0 : (Date.parse(a.at(-1).t) - Date.parse(a[0].t)) / DAY; };
 
 // ---------- navegação ----------
-const MODS = [['painel', 'Painel'], ['evo', 'Evolução'], ['est', 'Estimativas'], ['sug', 'Sugestões'], ['ref', 'Referência'], ['duelos', 'Duelos'], ['reg', 'Recursos'], ['resumo', 'Resumo']];
+const MODS = [['painel', 'Painel'], ['conte', 'Conte o que mudou'], ['evo', 'Evolução'], ['est', 'Estimativas'], ['sug', 'Sugestões'], ['ref', 'Referência'], ['duelos', 'Duelos'], ['reg', 'Recursos'], ['resumo', 'Resumo']];
 $('nav').innerHTML = MODS.map((m, i) => `<button data-m="${m[0]}"><span class="n">${String(i + 1).padStart(2, '0')}</span>${m[1]}</button>`).join('');
 $('nav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(b.dataset.m); });
 function go(m) { document.querySelectorAll('.mod').forEach(x => x.classList.toggle('on', x.id == 'm-' + m)); document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.m == m)); S.tab = m; save(); render(m); }
-function render(m = S.tab || 'painel') { hdr(); ({ painel: rPainel, evo: rEvo, est: rEst, sug: rSug, ref: rRef, duelos: rDuel, reg: rReg, resumo: rRes })[m]?.(); }
+function render(m = S.tab || 'painel') { hdr(); ({ painel: rPainel, conte: rConte, evo: rEvo, est: rEst, sug: rSug, ref: rRef, duelos: rDuel, reg: rReg, resumo: rRes })[m]?.(); }
 function hdr() { const s = last('me'), c = CLS[s?.cls]; $('hName').textContent = S.me.name || '—'; $('hLv').textContent = 'Nív. ' + (s?.lv ?? '—'); document.documentElement.style.setProperty('--cc', c?.cor || 'var(--win-red)'); $('meName').value = S.me.name || ''; $('refName').value = S.ref.name || ''; }
 
 // ---------- carregar e atualizar ----------
@@ -319,6 +319,7 @@ function rSug() {
   add(1, '🎖️', `Honra ${fmt(s.honor)}: cai 2% por dia (≈ ${fmt(s.honor * .02)}), nunca abaixo de 50. Vencer quem está acima no ranking de honra paga 6% da honra dele.`);
   const Rl = R ? rate('ref', V.lv) : null;
   if (R && Rl && rate('me', V.lv) && Rl.v > rate('me', V.lv).v) add(2, '🏃', `${esc(S.ref.name)} sobe ${fmt(Rl.v, 2)} níveis/dia; você, ${fmt(rate('me', V.lv).v, 2)}. A distância está aumentando.`);
+  const pt = pendentesTexto(); if (pt) add(2, '🗒️', `${pt} coisa(s) que você contou em <b>Conte o que mudou</b> ainda não aparecem na ficha depois de 2 horas. Confira se os pontos foram aplicados e os itens equipados.`);
   out.sort((a, b) => b.pri - a.pri);
   const P = { 3: ['Alta', 'dn'], 2: ['Média', 'nt'], 1: ['Dica', 'up'] };
   $('sug').innerHTML = out.map((o, i) => `<div class="ins" style="animation-delay:${i * .06}s"><span class="e">${o.ico}</span><div><span class="pill ${P[o.pri][1]}">${P[o.pri][0]}</span> ${o.txt}</div></div>`).join('');
@@ -388,6 +389,64 @@ function exportJSON() { const a = document.createElement('a'); a.href = URL.crea
 $('impF').addEventListener('change', e => { const r = new FileReader(); r.onload = () => { try { S = JSON.parse(r.result); save(); location.reload(); } catch { toast('Arquivo inválido'); } }; r.readAsText(e.target.files[0]); });
 function resetAll() { if (confirm('Apagar todo o histórico deste navegador?')) { localStorage.removeItem('bggAcomp'); location.reload(); } }
 function clickEl(id) { $(id).click(); }
+
+
+// ---------- CONTE O QUE MUDOU (texto livre → eventos) ----------
+let pend = [];
+const ctxL = () => ({ me: S.me.name, ref: S.ref.name });
+$('cTxt').addEventListener('keydown', e => { if (e.key == 'Enter' && (e.ctrlKey || e.metaKey)) lerTexto(); });
+function lerTexto() {
+  const t = $('cTxt').value.trim(); if (!t) return;
+  pend = window.Leitor.ler(t, ctxL());
+  if (!pend.length) { $('cPrev').innerHTML = '<div class="verdict">Não identifiquei nenhuma mudança nesse texto. Tente citar números e nomes: <i>"coloquei 3 em força"</i>, <i>"tenho 5 mil"</i>, <i>"ganhei uma Big House"</i>.</div>'; return; }
+  $('cPrev').innerHTML = `<p class="sm" style="color:var(--ink)">Entendi isto. Desmarque o que estiver errado e registre:</p>
+   ${pend.map((e, i) => `<label class="ins" style="opacity:1;animation:none;cursor:pointer;align-items:center"><input type="checkbox" checked data-i="${i}" style="width:auto"><span class="e">${ICO[e.tipo] || '•'}</span><div>${esc(window.Leitor.descrever(e, ctxL()))}${e.quem === 'outro' ? ' <span class="pill nt">outra pessoa: não entra na sua ficha</span>' : ''}</div></label>`).join('')}
+   <div class="row"><button class="btn" data-onclick="registrarTexto()">Registrar</button><button class="btn gh" data-onclick="limparTexto()">Cancelar</button></div>`;
+}
+const ICO = { nivel: '⬆️', atributo: '💪', pontos: '🎯', dinheiro: '💵', ouro: '🥇', energia: '⚡', honra: '🎖️', duelos: '⚔️', duelo: '⚔️', comida: '🍝', item: '🎁', venda: '💱', equipou: '🧥', objetivo: '🧭' };
+function limparTexto() { pend = []; $('cPrev').innerHTML = ''; }
+function registrarTexto() {
+  const keep = [...document.querySelectorAll('#cPrev input[data-i]')].filter(c => c.checked).map(c => pend[+c.dataset.i]);
+  if (!keep.length) return limparTexto();
+  const t = new Date().toISOString();
+  // recursos (só do próprio jogador)
+  const mine = keep.filter(e => e.quem === 'me'), base = { ...(S.reg.at(-1) || {}) }; let mudou = false;
+  const ap = (k, e) => { if (e.valor != null) base[k] = e.valor; else if (e.delta != null) base[k] = (base[k] || 0) + e.delta; mudou = true; };
+  mine.forEach(e => { if (e.tipo === 'dinheiro') ap('money', e); if (e.tipo === 'ouro') ap('gold', e); if (e.tipo === 'pontos') ap('free', e); if (e.tipo === 'energia') ap('energy', e); if (e.tipo === 'objetivo') { base.goal = e.valor; mudou = true; } });
+  if (mudou) { base.t = t; base.origem = 'texto'; S.reg.push(base); }
+  S.diario = S.diario || [];
+  S.diario.push({ t, texto: $('cTxt').value.trim(), eventos: keep.map(({ frase, ...e }) => e), lv: last('me')?.lv, b: last('me')?.b });
+  S.diario = S.diario.slice(-300); save();
+  $('cTxt').value = ''; limparTexto(); toast(keep.length + ' mudança(s) registradas'); rConte();
+}
+// confere o que a pessoa contou com o que o perfil mostra
+const FOOD_EN = [[/macarr/i, /pasta/i], [/caf[eé]/i, /coffee/i], [/cenoura/i, /carrot/i], [/suco/i, /juice/i], [/barra/i, /power bar/i], [/energ[eé]tico/i, /energy drink/i], [/adrenalina/i, /adrenal/i], [/t[oô]nico|fantasma/i, /ghost/i], [/soro|ferro/i, /iron/i], [/sobrecarga/i, /overdrive/i]];
+function conferir(ent, e) {
+  const p = prof('me'), s = last('me'); if (!p || !s) return null;
+  const depois = snaps('me').filter(x => x.t >= ent.t), antes = ent.b;
+  const nomes = [...(p.equipped || []), ...(p.grid?.items || [])].map(i => i.name.toLowerCase());
+  const idx = ['attack', 'endurance', 'luck', 'toughness'].indexOf(e.attr);
+  switch (e.tipo) {
+    case 'nivel': { const alvo = e.valor ?? ((ent.lv || 0) + (e.delta || 1)); return s.lv >= alvo ? [true, `nível ${s.lv} na ficha`] : [false, `ficha ainda no nível ${s.lv}`]; }
+    case 'atributo': {
+      if (e.valor != null) return s.a[idx] >= e.valor ? [true, `${e.nome} total ${s.a[idx]}`] : [false, `${e.nome} total ${s.a[idx]} na ficha`];
+      if (!antes || e.delta == null) return null;
+      const d = s.b[idx] - antes[idx]; return d >= e.delta ? [true, `${e.nome} base subiu ${d}`] : [false, `${e.nome} base subiu ${d} de ${e.delta}`];
+    }
+    case 'item': case 'equipou': { const n = e.item.toLowerCase(); const ok = nomes.some(x => x.includes(n) || n.includes(x)); return ok ? [true, 'aparece no perfil'] : [false, 'ainda não aparece equipado (pode estar na bolsa)']; }
+    case 'comida': { const m = FOOD_EN.find(([pt]) => pt.test(e.item)); const ok = (p.equipped || []).filter(i => i.place === 'food').some(i => m ? m[1].test(i.name) : i.name.toLowerCase().includes(e.item.toLowerCase())); return ok ? [true, 'comida ativa no perfil'] : [false, 'não aparece entre as comidas ativas']; }
+    case 'duelo': { const d = (p.duels?.recent || []).find(x => x.opponent?.name?.toLowerCase() === e.rival.toLowerCase() && Date.parse(x.at) >= Date.parse(ent.t) - 2 * DAY); return d ? (d.won === e.venceu ? [true, 'duelo no histórico'] : [false, 'no histórico o resultado foi o contrário']) : [false, 'não está nos últimos duelos do perfil']; }
+  }
+  return null;
+}
+function rConte() {
+  const D = (S.diario || []).slice().reverse();
+  $('cHist').innerHTML = D.length ? D.slice(0, 15).map(d => `<div style="border-bottom:1px solid #eee3d8;padding:6px 0;color:var(--ink)"><small style="color:var(--mu)">${new Date(d.t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</small><br>“${esc(d.texto)}”<br>${d.eventos.map(e => `<span class="pill nt" style="margin:2px 2px 0 0">${esc(window.Leitor.descrever(e, ctxL()))}</span>`).join('')}</div>`).join('') : 'Nada registrado ainda.';
+  const linhas = [];
+  D.slice(0, 20).forEach(d => d.eventos.filter(e => e.quem === 'me').forEach(e => { const c = conferir(d, e); if (c) linhas.push(`<tr><td>${esc(window.Leitor.descrever(e, ctxL()))}</td><td>${c[0] ? '<span class="pill up">confere</span>' : '<span class="pill dn">pendente</span>'}</td><td>${esc(c[1])}</td></tr>`); }));
+  $('cConf').innerHTML = linhas.length ? `<table><tr><th>Você contou</th><th>Status</th><th>Ficha</th></tr>${linhas.slice(0, 20).join('')}</table><p class="sm" style="color:var(--mu);margin-top:6px">A ficha atualiza quando a página ou o robô tiram uma nova foto.</p>` : 'Quando você contar mudanças, eu confiro aqui com o perfil do jogo.';
+}
+function pendentesTexto() { let n = 0; (S.diario || []).slice(-20).forEach(d => d.eventos.filter(e => e.quem === 'me').forEach(e => { const c = conferir(d, e); if (c && !c[0] && Date.now() - Date.parse(d.t) > 2 * 3600e3) n++; })); return n; }
 
 // ---------- cliques sem script inline (compatível com a CSP do site) ----------
 document.addEventListener('click', e => {

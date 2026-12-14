@@ -142,6 +142,21 @@ a{color:#fff}
   <div class="sheet" id="sheet"></div>
 </section>
 
+<section class="mod" id="m-conte">
+  <div class="crumb">Acompanhamento</div>
+  <h2>Conte o que mudou</h2>
+  <p class="lead">Escreva do seu jeito, como numa conversa. Ex.: <i>"upei pro 50, botei 3 em força e 2 em físico, ganhei uma M70 épica, venci o Matatudo e tô com 12 mil e 300 de ouro"</i>. Eu separo o que é seu e o que é da referência, mostro o que entendi e registro.</p>
+  <div class="card"><h3>O que aconteceu?</h3>
+    <textarea id="cTxt" rows="4" placeholder="Hoje eu..."></textarea>
+    <div class="row"><button class="btn" data-onclick="lerTexto()">Entender</button><span class="sm" style="color:var(--mu)">Atalho: Ctrl+Enter</span></div>
+    <div id="cPrev" style="margin-top:12px"></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>Conferência com a ficha</h3><div id="cConf" class="sm">—</div></div>
+    <div class="card"><h3>Seu diário</h3><div id="cHist" class="sm">—</div></div>
+  </div>
+</section>
+
 <section class="mod" id="m-evo">
   <div class="crumb">Acompanhamento</div>
   <h2>Evolução</h2>
@@ -228,6 +243,7 @@ a{color:#fff}
 </main>
 </div>
 <div class="toast" id="toast"></div>
+<script src="parser.js" defer></script>
 <script src="app.js" defer></script>
 </body>
 </html>
