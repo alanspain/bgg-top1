@@ -21,6 +21,12 @@ export default {
       return new Response(r.body, { status: r.status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=60', ...cors } });
     }
 
+    // imagens dos itens e avatares (só pastas de arte do jogo; o jogo bloqueia uso fora do domínio dele)
+    if (req.method === 'GET' && /^\/arte\/(items|ava)\/[\w\/.-]+\.(webp|png|svg)$/.test(url.pathname)) {
+      const r = await fetch('https://jogar.badgamegangster.com/v/ad9db6b2a0a/art/' + url.pathname.slice(6), { headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'image/*' }, cf: { cacheTtl: 86400, cacheEverything: true } });
+      if (!r.ok || !/^image\//.test(r.headers.get('content-type') || '')) return new Response(null, { status: 404 });
+      return new Response(r.body, { headers: { 'Content-Type': r.headers.get('content-type'), 'Cache-Control': 'public, max-age=86400', 'Cross-Origin-Resource-Policy': 'cross-origin' } });
+    }
     if (req.method === 'POST' && url.pathname === '/acompanhar') {
       if (allowed.length && !allowed.includes(origin)) return json({ ok: false, erro: 'origem' }, 403);
       let name = '';

@@ -483,7 +483,7 @@ function fichaJogo(who) {
    <div class="fx-food">${[0, 1, 2].map(n => food[n] ? slotImg(food[n]) : '<div class="fx-it vz" title="comida vazia"><span class="fx-ic">🍽️</span></div>').join('')}
     <div class="fx-sd">Vida <b>${fmt(s.hp)}</b><br>Dano <b>${fmt(s.dmg)}</b><br>Crít. <b>${fmt(s.crit, 1)}%</b> · Res. <b>${fmt(s.res, 1)}%</b></div></div>
    <div class="fx-sec">Equipamentos de combate <small>${g.columns}×${g.rows}</small></div>
-   <div class="fx-grid" style="grid-template-columns:repeat(${g.columns},${cel}px);grid-template-rows:repeat(${g.rows},${cel}px)">
+   <div class="fx-grid" style="grid-template-columns:repeat(${g.columns},1fr);grid-template-rows:repeat(${g.rows},1fr);aspect-ratio:${g.columns}/${g.rows};background-size:calc(100% / ${g.columns}) calc(100% / ${g.rows})">
     ${(g.items || []).map(i => `<div class="fx-gi" style="grid-column:${i.x + 1}/span ${i.w};grid-row:${i.y + 1}/span ${i.h}">${slotImg(i)}</div>`).join('')}</div>
   </div>`;
 }
