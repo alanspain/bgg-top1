@@ -455,19 +455,22 @@ function pendentesTexto() { let n = 0; (S.diario || []).slice(-20).forEach(d => 
 const ART = location.hostname.endsWith('badgamegangster.com') ? 'https://jogar.badgamegangster.com/v/ad9db6b2a0a/art/' : RELAY ? RELAY + '/arte/' : '';
 const CLS_IMG = { 1: 'ui/lib1/s/557.svg', 2: 'ui/lib1/s/553.svg', 3: 'ui/lib1/s/555.svg' };
 const artImg = (path, alt, cls, ic) => ART ? `<img src="${ART}${path}" alt="${esc(alt)}" class="${cls}" data-ic="${ic}">` : `<span class="fx-ic">${ic}</span>`;
+const NO_JOGO = location.hostname.endsWith('badgamegangster.com');
 const ORDEM = ['VEHICLE', 'HOUSE', 'PET', 'LUXURY', 'BODYGUARD', 'ACCESSORY', 'TATTOO', 'LUCKY_CHARM'];
 const ICO_SLOT = { VEHICLE: '🚗', HOUSE: '🏠', PET: '🐯', LUXURY: '💎', BODYGUARD: '🕴️', ACCESSORY: '🧰', TATTOO: '🖋️', LUCKY_CHARM: '🍀', FOOD: '🍝', WEAPON: '🔫', SKILL: '🎓', AMMUNITION: '🧨', SURPRISE: '💥' };
 const TIP = {}; let tipN = 0;
 function slotImg(i) {
   const q = QUAL[i.quality] || QUAL.COMMON, pic = (i.pictures || []).at(-1), id = 't' + (++tipN); TIP[id] = i;
   const ic = ICO_SLOT[i.gearSlot] || ICO_SLOT[i.subtype] || ICO_SLOT[i.type] || '📦';
-  return `<div class="fx-it" data-tip="${id}" style="--q:var(${q[1]})">${pic && ART ? `<img src="${ART}items/${esc(pic)}" alt="${esc(i.name)}" loading="lazy" data-ic="${ic}">` : `<span class="fx-ic">${ic}</span>`}</div>`;
+  const sel = i.damageMin != null ? `<span class="fx-dm">${fmt(i.damageMin)}–${fmt(i.damageMax)}</span>` : i.amount > 1 ? `<span class="fx-dm">×${fmt(i.amount)}</span>` : '';
+  return `<div class="fx-it" data-tip="${id}" style="--q:var(${q[1]})">${sel}${pic && ART ? `<img src="${ART}items/${esc(pic)}" alt="${esc(i.name)}" loading="lazy" data-ic="${ic}">` : `<span class="fx-ic">${ic}</span>`}</div>`;
 }
 function tipHTML(i) {
   const q = QUAL[i.quality] || QUAL.COMMON;
   const tipo = i.gearSlot ? SLOT[i.gearSlot] : SUB[i.subtype] || i.type;
   const linhas = [];
   ATK.forEach((k, n) => { if (i.bonus?.[k]) linhas.push(`${AL[n]} <b>+${fmt(i.bonus[k])}</b>`); if (i.percent?.[k]) linhas.push(`${AL[n]} <b>${i.percent[k] > 0 ? '+' : ''}${i.percent[k]}%</b>`); });
+  if (i.damageMin != null) linhas.unshift(`Dano <b>${fmt(i.damageMin)} – ${fmt(i.damageMax)}</b>`);
   (i.effects || []).forEach(e => linhas.push(effTxt(e)));
   return `<div class="tt-h" style="background:var(${q[1]})">${esc(i.name)}</div><div class="tt-b"><small>${esc(tipo || '')} · ${q[0]}${i.level ? ' · nível ' + i.level : ''}${i.amount > 1 ? ' · ×' + i.amount : ''}</small>${linhas.map(l => `<div>${l}</div>`).join('') || '<div>sem bônus de atributo</div>'}</div>`;
 }
@@ -477,13 +480,13 @@ function fichaJogo(who) {
   const porSlot = Object.fromEntries(gear.map(i => [i.gearSlot, i]));
   const cel = 34;
   return `<div class="fx" style="--cc:${c.cor || 'var(--win-red)'}">
-   <div class="fx-top"><div class="fx-av"${ART ? ` style="background-image:url(${ART}bg/0_49.webp)"` : ''}>${artImg(CLS_IMG[p.class] || CLS_IMG[1], c.n || '', 'fx-cl', c.ico || '🕴️')}<b>${p.level}</b></div>
+   <div class="fx-top">${NO_JOGO ? `<div class="fx-av fx-avj"><iframe src="https://jogar.badgamegangster.com/perfil?nome=${encodeURIComponent(p.name)}&lang=pt" loading="lazy" tabindex="-1" title="Avatar de ${esc(p.name)}"></iframe></div>` : ''}<div class="fx-av${NO_JOGO ? ' fx-off' : ''}"${ART ? ` style="background-image:url(${ART}bg/0_49.webp)"` : ''}>${artImg(CLS_IMG[p.class] || CLS_IMG[1], c.n || '', 'fx-cl', c.ico || '🕴️')}<b>${p.level}</b></div>
     <div class="fx-id"><div class="fx-nm">${esc(p.name)} ${artImg(CLS_IMG[p.class] || CLS_IMG[1], c.n || '', 'fx-cls', '')}</div><small>${esc(p.family?.name || p.family || 'sem família')} · ${c.n || ''} · rank ${fmt(p.rank)} · honra ${fmt(p.honor)}</small>
      <table class="fx-at">${AL.map((l, n) => `<tr><td>${l}</td><td>${fmt(s.a[n])}</td></tr>`).join('')}</table></div></div>
    <div class="fx-sec">Equipamento</div>
    <div class="fx-gear">${ORDEM.map(k => porSlot[k] ? slotImg(porSlot[k]) : `<div class="fx-it vz" title="${SLOT[k]} vazio"><span class="fx-ic">${ICO_SLOT[k]}</span></div>`).join('')}</div>
    <div class="fx-food">${[0, 1, 2].map(n => food[n] ? slotImg(food[n]) : '<div class="fx-it vz" title="comida vazia"><span class="fx-ic">🍽️</span></div>').join('')}
-    <div class="fx-sd">Vida <b>${fmt(s.hp)}</b><br>Dano <b>${fmt(s.dmg)}</b><br>Crít. <b>${fmt(s.crit, 1)}%</b> · Res. <b>${fmt(s.res, 1)}%</b></div></div>
+    <div class="fx-sd">${(() => { const w = (g.items || []).filter(i => i.type === 'WEAPON').sort((a, b) => b.damageMax - a.damageMax)[0]; return w ? `Arma <b>${esc(w.name)}</b> ${fmt(w.damageMin)}–${fmt(w.damageMax)}<br>` : ''; })()}Vida <b>${fmt(s.hp)}</b><br>Dano <b>${fmt(s.dmg)}</b><br>Crít. <b>${fmt(s.crit, 1)}%</b> · Res. <b>${fmt(s.res, 1)}%</b></div></div>
    <div class="fx-sec">Equipamentos de combate <small>${g.columns}×${g.rows}</small></div>
    <div class="fx-grid" style="grid-template-columns:repeat(${g.columns},1fr);grid-template-rows:repeat(${g.rows},1fr);aspect-ratio:${g.columns}/${g.rows};background-size:calc(100% / ${g.columns}) calc(100% / ${g.rows})">
     ${(g.items || []).map(i => `<div class="fx-gi" style="grid-column:${i.x + 1}/span ${i.w};grid-row:${i.y + 1}/span ${i.h}">${slotImg(i)}</div>`).join('')}</div>
