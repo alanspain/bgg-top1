@@ -47,9 +47,11 @@ const ON_GAME = location.hostname.endsWith('badgamegangster.com');
 const ON_PAGES = location.hostname.endsWith('github.io');
 const REPO = ON_PAGES ? `${location.hostname.split('.')[0]}/${location.pathname.split('/')[1]}` : 'alanspain/bgg-top1';
 const RAW = `https://raw.githubusercontent.com/${REPO}/dados/`;
+// Endereço do intermediário (pasta worker/). Ele repassa a API do jogo e inclui nomes novos no robô com commit.
+const RELAY = ''; // ex.: 'https://bgg-acompanhamento.SEU-SUBDOMINIO.workers.dev'
 const getJSON = async u => { const r = await fetch(u, { headers: { Accept: 'application/json' }, cache: 'no-store' }); if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { status: r.status }); return r.json(); };
 async function api(path) {
-  const bases = ON_PAGES ? ['https://badgamegangster.com'] : ['', 'https://badgamegangster.com'];
+  const bases = [...(ON_PAGES ? [] : ['']), ...(RELAY ? [RELAY] : []), 'https://badgamegangster.com'];
   let err; for (const b of bases) { try { return await getJSON(b + path); } catch (e) { err = e; if (e.status === 404) throw e; } }
   throw err;
 }
@@ -123,15 +125,36 @@ async function refresh(who, loud) {
   $('hSync').textContent = 'atualizando…';
   try {
     const r = await load(S[who].name);
-    if (!r.p) { $('srcMsg').innerHTML = `Não encontrei <b>${esc(S[who].name)}</b>. ${ON_PAGES ? `Neste endereço a página depende do robô: <a href="https://github.com/${REPO}/edit/main/acompanhados.json" target="_blank">adicione o nome em acompanhados.json</a> e, em até uma hora, os dados aparecem.` : 'Confira o nome.'}`; $('hSync').textContent = 'sem dados'; return; }
+    if (!r.hist.length) track(S[who].name);
+    if (!r.p) { firstLoad(who); return; }
+    stopWait(who);
     S[who].name = r.p.name; merge(r.p.name, r.hist, r.src[0] === 'API do jogo' ? r.p : null); if (!S.prof[key(r.p.name)]) S.prof[key(r.p.name)] = r.p;
     S[who].src = r.src.join(' + '); S[who].at = new Date().toISOString(); save();
     $('srcMsg').textContent = `Você: ${S.me.src || '—'} · Referência: ${S.ref.src || '—'}`;
     $('hSync').textContent = 'atualizado ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
     if (loud) toast(r.p.name + ' carregado');
     render(); if (who == 'me') suggestRefs();
-  } catch (e) { $('hSync').textContent = 'falha'; $('srcMsg').textContent = 'Falha ao buscar: ' + e.message; }
+  } catch (e) { firstLoad(who); }
 }
+// ---------- primeira carga: inclui no robô e espera, sem mostrar erro ----------
+const waiting = {};
+async function track(name) {
+  if (!RELAY || S.tracked?.[key(name)]) return;
+  try {
+    const r = await fetch(RELAY + '/acompanhar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
+    const d = await r.json();
+    if (d.ok) { S.tracked = { ...(S.tracked || {}), [key(d.nome)]: Date.now() }; save(); }
+  } catch { }
+}
+function firstLoad(who) {
+  const n = S[who].name;
+  track(n);
+  $('hSync').textContent = 'carregando pela primeira vez…';
+  $('srcMsg').innerHTML = `<span class="spin"></span> Carregando <b>${esc(n)}</b> pela primeira vez. Os dados aparecem aqui sozinhos em alguns minutos; pode deixar a página aberta.`;
+  if (!waiting[who]) waiting[who] = setInterval(() => refresh(who), 60e3);
+}
+function stopWait(who) { if (waiting[who]) { clearInterval(waiting[who]); delete waiting[who]; } }
+
 // sugestões de nomes enquanto digita (quando a API responde)
 ['meName', 'refName'].forEach(id => { let t; $(id).addEventListener('input', () => { clearTimeout(t); const q = $(id).value.trim(); if (q.length < 3) return; t = setTimeout(async () => { try { const l = await api('/api/players?q=' + encodeURIComponent(q)); $('dlNames').innerHTML = (l.players || []).map(p => `<option value="${esc(p.name)}">Nív. ${p.level} · ${CLS[p.class]?.n || ''}</option>`).join(''); } catch { } }, 350); }); $(id).addEventListener('keydown', e => { if (e.key == 'Enter') pick(id.slice(0, -4)); }); });
 // referências sugeridas: jogadores do ranking de honra, mesma classe, um pouco acima do seu nível

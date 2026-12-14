@@ -1,0 +1,8 @@
+name = "bgg-acompanhamento"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+REPO = "alanspain/bgg-top1"
+ORIGINS = "https://alanspain.github.io,https://badgamegangster.com,http://localhost:5179"
+# O token fica como segredo, nunca aqui:  npx wrangler secret put GITHUB_TOKEN
