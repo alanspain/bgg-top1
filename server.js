@@ -8,7 +8,7 @@ const path = require('path');
 const PORT = process.env.PORT || 5178;
 const UPSTREAM = 'https://badgamegangster.com';
 const ROOT = __dirname;
-const ALLOWED = ['/api/player', '/api/players']; // nada além disso é repassado
+const ALLOWED = ['/api/player', '/api/players', '/api/ranking']; // nada além disso é repassado
 const TTL = 60_000;                              // cache de 60 s para não sobrecarregar o jogo
 const cache = new Map();
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
