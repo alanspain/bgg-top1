@@ -50,8 +50,11 @@ async function rItens() {
    <div class="grid2">
     <div><label>Tipo</label><select id="itTipo"><optgroup label="Armas">${Object.entries(ARMA_PT).map(([k, v]) => `<option value="A:${k}">${v}</option>`).join('')}</optgroup><optgroup label="Equipamento">${CAT.espacos.map(e => `<option value="E:${e.slot}">${e.nome}</option>`).join('')}</optgroup><optgroup label="Outros">${CAT_TIPOS.map(([k, v]) => `<option value="C:${k}">${v}</option>`).join('')}</optgroup></select></div>
     <div id="itNomeBox"><label>Item</label><select id="itNome"></select></div>
-    <div id="itTierBox"><label>Raridade</label><select id="itTier"></select></div>
-    <div id="itNvBox"><label>Nível do item</label><input id="itNv" type="number" min="1" value="${lv}"></div>
+    <div id="itAtrBox" style="grid-column:1/-1"><label>O que ele dá (o que aparece no item)</label><div class="atr-in">${AL.map((l, i) => `<label>${l}<input id="itA${i}" type="number" min="0" placeholder="0"></label>`).join('')}</div></div>
+    <div id="itDmgBox" style="grid-column:1/-1"><label>Dano (o que aparece na arma)</label><div class="atr-in"><label>Mínimo<input id="itDmin" type="number" min="0"></label><label>Máximo<input id="itDmax" type="number" min="0"></label></div></div>
+    <details id="itOpc" style="grid-column:1/-1"><summary class="sm">Sabe a raridade ou o nível? (opcional)</summary><div class="grid2" style="margin-top:8px">
+     <div id="itTierBox"><label>Raridade</label><select id="itTier"></select></div>
+     <div id="itNvBox"><label>Nível do item</label><input id="itNv" type="number" min="1" placeholder="não sei"></div></div></details>
     <div><label>Como veio</label><select id="itOrig"><option value="cash">Para comprar (dinheiro)</option><option value="gold">Para comprar (ouro)</option><option value="ganho">Ganhei (missão, drop, evento)</option></select></div>
    </div>
    <div class="row"><button class="btn" data-onclick="itAnalisar()">Analisar item</button></div>`;
@@ -63,6 +66,7 @@ function itModo(m) { modo = m; rItens(); }
 function itTipoMuda() {
   const [g, k] = $('itTipo').value.split(':');
   $('itNomeBox').style.display = g === 'C' ? '' : 'none'; $('itNvBox').style.display = g === 'C' ? 'none' : '';
+  $('itAtrBox').style.display = g === 'E' ? '' : 'none'; $('itDmgBox').style.display = g === 'A' ? '' : 'none'; $('itOpc').open = g === 'C';
   if (g === 'C') {
     const lista = CAT.itens.filter(x => k === 'EVENT' ? x.id.startsWith('event_') : x.sub === k && !x.id.startsWith('event_'));
     const bases = [...new Map(lista.map(x => [x.id.replace(/_(gold\d|epic\d|legendary|unique)$/, ''), x])).values()];
@@ -70,7 +74,7 @@ function itTipoMuda() {
     itTiers();
   } else {
     const tiers = g === 'A' ? CAT.tiersArma : CAT.tiersEquip;
-    $('itTier').innerHTML = tiers.map(t => `<option value="${t.code}">${TIER_PT[t.code]}</option>`).join('');
+    $('itTier').innerHTML = '<option value="">não sei</option>' + tiers.map(t => `<option value="${t.code}">${TIER_PT[t.code]}</option>`).join('');
   }
 }
 function itTiers() {
@@ -80,10 +84,35 @@ function itTiers() {
 function itMeu(n) { const p = prof('me'), i = [...gearOf(p), ...(p?.grid?.items || [])][+n]; alvo = doMeu(i); mostra(alvo, true); }
 
 // ---------- normalizar ----------
+// acha raridade e nível que geram exatamente esses números
+function descobreEquip(pts, tierFix, nvFix, lvMeu) {
+  const out = [];
+  for (const t of CAT.tiersEquip) { if (tierFix && t.code !== tierFix) continue; for (let nv = 1; nv <= 250; nv++) { if (nvFix && nv !== nvFix) continue; if (pontosEquip(nv, t.code) === pts) out.push({ tier: t.code, nv }); } }
+  return out.sort((a, b) => Math.abs(a.nv - lvMeu) - Math.abs(b.nv - lvMeu));
+}
+function descobreArma(cls, mn, mx, tierFix, nvFix, lvMeu) {
+  const out = [];
+  for (const t of CAT.tiersArma) { if (tierFix && t.code !== tierFix) continue; for (let nv = 1; nv <= 250; nv++) { if (nvFix && nv !== nvFix) continue; const [a, b] = danoArma(cls, nv, t.code, .5), [a0] = danoArma(cls, nv, t.code, 1), [, b1] = danoArma(cls, nv, t.code, 0); const err = Math.abs(a - mn) + Math.abs(b - mx); if (mn >= Math.min(a0, a) - 2 && mx <= Math.max(b1, b) + 2 && err <= Math.max(6, (mn + mx) * .03)) out.push({ tier: t.code, nv, err }); } }
+  return out.sort((a, b) => a.err - b.err || Math.abs(a.nv - lvMeu) - Math.abs(b.nv - lvMeu));
+}
 function doForm() {
   const [g, k] = $('itTipo').value.split(':'), orig = $('itOrig').value, s = last('me');
   if (g === 'C') { const c = CAT.itens.find(x => x.id === $('itTier').value); return { kind: 'cat', ...c, tierN: c.tier, orig }; }
-  const tier = $('itTier').value, nv = Math.max(1, +$('itNv').value || 1);
+  let tier = $('itTier').value, nv = +$('itNv').value || 0, alt = null, aviso = '';
+  const lvMeu = s?.lv || 1;
+  if (g === 'E') {
+    const at = [0, 1, 2, 3].map(i => +$('itA' + i).value || 0), pts = sum(at);
+    if (pts) { const c = descobreEquip(pts, tier, nv, lvMeu); if (c.length) { tier = c[0].tier; nv = c[0].nv; alt = c.slice(1, 4); } else aviso = 'Não achei raridade e nível que deem exatamente esses números; usei os valores informados.'; }
+    if (!tier || !nv) { if (!pts) return toast('Informe os atributos que o item dá'), null; tier = tier || 'cash'; nv = nv || lvMeu; }
+    const r = descobreFim('E', k, tier, nv); r.pontos = pts || r.pontos; if (pts) r.attrs = at; r.alt = alt; r.aviso = aviso; return r;
+  }
+  const mn = +$('itDmin').value || 0, mx = +$('itDmax').value || 0;
+  if (mn && mx) { const c = descobreArma(s?.cls || 1, mn, mx, tier, nv, lvMeu); if (c.length) { tier = c[0].tier; nv = c[0].nv; alt = c.slice(1, 4); } else aviso = 'Não achei raridade e nível que deem esse dano para a sua classe; usei o dano informado.'; }
+  if (!tier || !nv) { if (!mn) return toast('Informe o dano da arma'), null; tier = tier || 'cash'; nv = nv || lvMeu; }
+  const r = descobreFim('A', k, tier, nv); if (mn && mx) r.dmg = [mn, mx]; r.alt = alt; r.aviso = aviso; return r;
+}
+function descobreFim(g, k, tier, nv) {
+  const s = last('me'), orig = $('itOrig').value;
   if (g === 'A') {
     const a = CAT.armas.find(x => x.sub === k), t = CAT.tiersArma.find(x => x.code === tier);
     return { kind: 'arma', sub: k, nome: ARMA_PT[k], tier, q: TIER_Q[tier], nv, w: a.w, h: a.h, dmg: danoArma(s?.cls || 1, nv, tier), hit: t.hit, cash: t.cash, gold: t.gold, venda: t.sell, fx: a.fx?.[tier] || [], vs: a.vs, orig };
@@ -97,7 +126,8 @@ function doMeu(i) {
   if (i.gearSlot) return { ...base, kind: 'equip', slot: i.gearSlot, pontos: isum(i), attrs: ATK.map(k => i.bonus?.[k] || 0) };
   return { ...base, kind: 'cat', sub: i.subtype, w: i.w, h: i.h, fx: i.effects || [], pct: ATK.map(k => i.percent?.[k] || 0), attr: ATK.map(k => i.bonus?.[k] || 0), pacote: i.amount };
 }
-function itAnalisar() { alvo = doForm(); mostra(alvo, false); }
+function itEscolhe(t, n) { const t0 = $('itTier').value, n0 = $('itNv').value; $('itTier').value = t; $('itNv').value = n; alvo = doForm(); $('itTier').value = t0; $('itNv').value = n0; if (alvo) { const op = [{ tier: t, nv: +n }, ...(window._ops || []).filter(o => o.tier !== t)]; alvo.alt = op.slice(1); mostra(alvo, false); } }
+function itAnalisar() { alvo = doForm(); if (alvo) { window._ops = [{ tier: alvo.tier, nv: alvo.nv }, ...(alvo.alt || [])]; mostra(alvo, false); } }
 
 // ---------- grade: onde cabe e o que sai ----------
 function encaixe(grid, tira, w, h) {
@@ -130,6 +160,8 @@ function mostra(it, meu) {
   let cab = `<div class="it-cab" style="--q:var(${(QUAL[it.q] || QUAL.COMMON)[1]})"><div class="it-img">${pic ? `<img src="${pic}" alt="">` : `<span>${ICON}</span>`}</div><div><h3>${esc(it.nome)}</h3>
    <span class="pill" style="background:var(${(QUAL[it.q] || QUAL.COMMON)[1]});color:#fff">${TIER_PT[it.tier] || (QUAL[it.q] || [''])[0]}</span> ${it.nv ? `<span class="pill nt">nível ${it.nv}</span>` : ''} ${it.w ? `<span class="pill nt">${it.w}×${it.h} na grade</span>` : ''}</div></div>`;
   const ficha = [];
+  if (it.alt) { const op = [{ tier: it.tier, nv: it.nv }, ...it.alt]; cab += `<div class="cor-q"><p class="sm">${op.length > 1 ? 'Esses números batem com mais de uma raridade. <b>Qual a cor da borda do item no jogo?</b> A decisão de usar ou vender não muda; o preço e a venda sim.' : 'Descobri pela soma:'}</p>${op.map((o, n) => `<button class="cq ${n ? '' : 'on'}" style="--q:var(${(QUAL[TIER_Q[o.tier]] || QUAL.COMMON)[1]})" data-onclick="itEscolhe('${o.tier}','${o.nv}')">${TIER_PT[o.tier]} · nív. ${o.nv}</button>`).join('')}</div>`; }
+  if (it.aviso) ficha.push(['Atenção', it.aviso]);
   ficha.push(['Preço', meu ? 'já é seu' : semLoja ? (it.cash || it.gold ? `à venda só por ${it.cash ? fmt(it.cash) + ' $' : fmt(it.gold) + ' de ouro'}` : 'a loja não vende esta raridade') : it.orig === 'ganho' ? 'ganho (sem custo)' : preco || '—']);
   if (it.cash || it.gold) ficha.push(['Na loja', [it.cash && `${fmt(it.cash)} $`, it.gold && `${fmt(it.gold)} de ouro`].filter(Boolean).join(' ou ')]);
   ficha.push(['Venda', it.venda != null ? `${fmt(it.venda)} $${it.pacote > 1 && it.kind === 'cat' && !meu ? ` (pacote de ${it.pacote})` : ''}` : '—']);
@@ -153,7 +185,7 @@ function mostra(it, meu) {
       else if (dp > 0) {
         const liq = custo$ - (valorVenda(cur) || 0), vale = dp * PONTO;
         dec.push(['✔', 'Usar e vender o atual', `<b>+${fmt(dp)} pontos</b> em relação a ${esc(cur.name)} (nív. ${cur.level}). Venda o atual por <b>${fmt(valorVenda(cur))} $</b>.${it.orig === 'cash' ? ` Custo líquido: ${fmt(liq)} $. Comprar ${dp} pontos de atributo custaria ${fmt(vale)} $: ${liq < vale ? '<b>o item compensa</b>' : 'sai mais caro que comprar pontos'}.` : it.orig === 'gold' ? ` Sai a ${fmt(it.gold / dp, 1)} de ouro por ponto.` : ''}`]);
-      } else dec.push(['💱', it.orig === 'ganho' ? 'Vender' : 'Não comprar', `${esc(cur.name)} já dá ${fmt(isum(cur))} pontos (${sgn(-dp)} a mais). ${it.orig === 'ganho' ? `Venda por <b>${fmt(it.venda)} $</b> = ${fmt(Math.floor(it.venda / PONTO))} ponto(s) de atributo.` : 'Não melhora sua ficha.'}`]);
+      } else dec.push(['💱', it.orig === 'ganho' ? 'Vender' : 'Não comprar', `${esc(cur.name)} já dá ${fmt(isum(cur))} pontos (${dp === 0 ? 'o mesmo que este' : fmt(-dp) + ' a mais'}). ${it.orig === 'ganho' ? `Venda por <b>${fmt(it.venda)} $</b> = ${fmt(Math.floor(it.venda / PONTO))} ponto(s) de atributo.` : 'Não melhora sua ficha.'}`]);
       if (!meu && cur && dp) { const peso = cur.bonus ? ATK.map(k => cur.bonus[k] || 0) : [1, 1, 0, 0], tp = sum(peso) || 1, dv = peso.map(x => Math.round(dp * x / tp)); const o = simCalc(dv); proj = projHTML(s, o, `${AL.filter((l, i) => dv[i]).map((l, i2) => l).join(', ')} (pela divisão do item atual)`); }
     }
     if (it.kind === 'arma') {
