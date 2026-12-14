@@ -48,7 +48,7 @@ const ON_PAGES = location.hostname.endsWith('github.io');
 const REPO = ON_PAGES ? `${location.hostname.split('.')[0]}/${location.pathname.split('/')[1]}` : 'alanspain/bgg-top1';
 const RAW = `https://raw.githubusercontent.com/${REPO}/dados/`;
 // Endereço do intermediário (pasta worker/). Ele repassa a API do jogo e inclui nomes novos no robô com commit.
-const RELAY = ''; // ex.: 'https://bgg-acompanhamento.SEU-SUBDOMINIO.workers.dev'
+const RELAY = 'https://bgg-top1.alanspain.workers.dev';
 const getJSON = async u => { const r = await fetch(u, { headers: { Accept: 'application/json' }, cache: 'no-store' }); if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { status: r.status }); return r.json(); };
 async function api(path) {
   const bases = [...(ON_PAGES ? [] : ['']), ...(RELAY ? [RELAY] : []), 'https://badgamegangster.com'];
