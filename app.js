@@ -191,7 +191,12 @@ function effTxt(e) {
     case 36: return `${pc(a)} dano vs ${CLS[b]?.n || 'classe ' + b}`; case 14: return `${fmt(a * 100)}% de chance de tirar ${fmt((b ?? a) * 100)}% da vida antes da luta`;
     case 1: return `${pc(a)} dano de golpe crítico`; case 3: return `reduz em ${fmt(a * 100)}% a chance de o rival acertar`; case 7: return `${pc(a)} precisão`;
     case 9: return `reduz em ${fmt(a * 100)}% o dano de explosões`; case 30: return `dano ${pc(a)} · precisão ${pc(b)}`; case 31: return `dano ${pc(a)} · crítico ${pc(b)}`; case 32: return `dano ${pc(a)}`;
-    case 8: return `reduz em ${fmt(a * 100)}% o dano recebido`; case 6: return `${pc(a)} dano causado`;
+    case 8: return `reduz em ${fmt(a * 100)}% o dano recebido`;
+    case 2: return `+${fmt(a * 100)}% na cura recebida`; case 4: return `${fmt(a * 100)}% de chance de esquivar de golpes inimigos`; case 5: return `${fmt(a * 100)}% de chance de atacar primeiro`;
+    case 19: return `com o tipo de arma da especialização: +${fmt(a * 100)}% de acerto e +${fmt(b * 100)}% de dano`; case 20: return `${fmt(a * 100)}% de chance de dano extra`; case 21: return `+${fmt(a * 100)}% de chance de crítico`;
+    case 39: return `${fmt(a * 100)}% de chance de reduzir em ${fmt(b * 100)}% a cura do rival`; case 10: return `${fmt(a * 100)}% de chance de atordoar o rival por 1 turno`; case 16: return `${fmt(a * 100)}% de chance de reduzir em ${fmt(b * 100)}% a chance de acerto do rival`;
+    case 11: return `cura ${fmt(a * 100)}% da vida ao levar o primeiro golpe crítico da luta`; case 17: return `cura ${fmt(b * 100)}% da vida quando ela cai abaixo de ${fmt(a * 100)}%`; case 18: return `${fmt(a * 100)}% de chance de curar ${fmt(b * 100)}% da vida após levar um golpe (1 vez por luta)`;
+    case 33: return `cura ${fmt(b * 100)}% da vida quando ela cai abaixo de ${fmt(a * 100)}%`; case 34: return `cura ${fmt(b * 100)}% da vida quando ela cai abaixo de ${fmt(a * 100)}%`; case 6: return `${pc(a)} dano causado`;
     default: return `efeito ${e.id}: ${pc(a)}`;
   }
 }
